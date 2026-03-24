@@ -1,0 +1,101 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id            String   @id @default(uuid())
+  email         String   @unique
+  password      String
+
+  name          String?
+  phone         String?
+
+  dob           String?
+
+  documentType  String?
+  documentId    String?
+
+  role          String?
+  status        String?  @default("Active")
+
+  perms         Int?     // bitmask permissions
+
+  active        Boolean  @default(true)
+  emailVerified Boolean  @default(false)
+
+  lastLoginAt   DateTime?
+
+  stores        StoreUser[]
+
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model OtpToken {
+  id         String   @id @default(uuid())
+  email      String
+  otp        String
+  used       Boolean  @default(false)
+
+  expiryTime DateTime
+  createdAt  DateTime @default(now())
+}
+
+model StoreProfile {
+  id           String   @id @default(uuid())
+
+  name         String
+  code         String   @unique
+  type         String
+  status       String
+  currency     String
+
+  addressLine1 String
+  addressLine2 String?
+  city         String
+  country      String
+  poBox        String?
+  mapsLink     String?
+
+  storePhone   String
+  storeEmail   String?
+
+  managerName  String?
+  managerPhone String?
+
+  openingTime  String
+  closingTime  String
+  workingDays  String
+
+  vatRegistered Boolean @default(false)
+  vatNumber     String?
+
+  notes         String?
+
+  users         StoreUser[]
+
+  createdBy     String
+  updatedBy     String?
+
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model StoreUser {
+  id        String   @id @default(uuid())
+
+  userId    String
+  storeId   String
+  role      String?
+
+  user      User         @relation(fields: [userId], references: [id])
+  store     StoreProfile @relation(fields: [storeId], references: [id])
+
+  createdAt DateTime @default(now())
+
+  @@unique([userId, storeId])
+}
