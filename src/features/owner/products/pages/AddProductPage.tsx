@@ -198,19 +198,6 @@ export default function AddProductPage() {
             icon={<DollarSign className="text-white/70" size={18} />}
           >
             <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <div className={labelBase}>Sale Price (AED)</div>
-                <div className="relative">
-                  <Hash className="absolute left-4 top-1/2 -translate-y-1/2 text-white/40" size={18} />
-                  <input
-                    value={salePriceRaw}
-                    onChange={(e) => setSalePriceRaw(e.target.value)}
-                    className={inputBase + " pl-11"}
-                    inputMode="decimal"
-                    placeholder="0"
-                  />
-                </div>
-              </div>
 
               <div className="space-y-2">
                 <div className={labelBase}>Cost Price (AED)</div>
@@ -225,12 +212,7 @@ export default function AddProductPage() {
                   />
                 </div>
               </div>
-
-              <div className="bg-black/20 border border-white/5 rounded-2xl p-5">
-                <div className="text-sm text-white/60">Gross Profit</div>
-                <div className="text-xl font-bold text-white mt-1">{money(grossProfit)}</div>
-              </div>
-
+{/* 
               <div className="bg-black/20 border border-white/5 rounded-2xl p-5">
                 <div className="flex items-center justify-between">
                   <div className="text-sm text-white/60">Margin / Markup</div>
@@ -242,7 +224,7 @@ export default function AddProductPage() {
                 <div className="text-sm text-white/80 mt-1">
                   Markup: <span className="font-semibold">{markupPct.toFixed(1)}%</span>
                 </div>
-              </div>
+              </div> */}
             </div>
           </Panel>
 
@@ -279,14 +261,14 @@ export default function AddProductPage() {
                 <SelectInput value={unit} onChange={setUnit} options={unitSelectOptions} className="w-full" placeholder="Select unit" />
               </div>
 
-              <div className="space-y-2 col-span-2">
+              {/* <div className="space-y-2 col-span-2">
                 <div className={labelBase}>
                   <span className="inline-flex items-center gap-2">
                     <Building2 size={16} className="text-white/40" /> Store
                   </span>
                 </div>
                 <SelectInput value={store} onChange={setStore} options={storeSelectOptions} className="w-full" placeholder="Select store" />
-              </div>
+              </div> */}
 
               <div className="bg-black/20 border border-white/5 rounded-2xl p-5">
                 <div className="text-sm text-white/60">Inventory Value</div>

@@ -1,4 +1,4 @@
-import { Controller, Post, UseGuards, Body, Get, Param, Patch } from '@nestjs/common';
+import { Controller, Post, UseGuards, Body, Get, Param, Patch, Put } from '@nestjs/common';
 import { StoresService } from './stores.service';
 import { JwtAuthGuard } from 'src/auth/jwt.guard';
 import { CreateStoreDto } from './dto/create-store.dto';
@@ -26,7 +26,7 @@ export class StoresController {
         return this.storesService.getStoreById(id);
     }
 
-    @Patch(":id")
+    @Put(":id")
     @UseGuards(JwtAuthGuard)
     updateStore(@Param("id") id: string, @Body() dto: UpdateStoreDto) {
         return this.storesService.updateStore(id, dto);

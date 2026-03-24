@@ -9,6 +9,7 @@ import { MailModule } from './mail/mail.module';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { StoresModule } from './stores/stores.module';
 import { UserModule } from './users/users.module';
+import { ProductsModule } from './products/products.module';
 
 @Module({
   imports: [
@@ -18,7 +19,7 @@ import { UserModule } from './users/users.module';
     AuthModule, 
     PrismaModule, 
     JwtModule, 
-    MailModule, StoresModule, UserModule,
+    MailModule, StoresModule, UserModule, ProductsModule,
     // ThrottlerModule.forRoot({
     //   throttlers: [
     //     {

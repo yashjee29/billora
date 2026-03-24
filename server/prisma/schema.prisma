@@ -99,3 +99,18 @@ model StoreUser {
 
   @@unique([userId, storeId])
 }
+
+model Product {
+  id           String   @id @default(uuid())
+  productCode  String   @unique
+  name         String
+  category     String
+  salePrice    Float
+  costPrice    Float
+  openingStock Int      @default(0)
+  reorderLevel Int      @default(0)
+  unit         String   @default("pcs")
+  status       String   @default("ACTIVE")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
