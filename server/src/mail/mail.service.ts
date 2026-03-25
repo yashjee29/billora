@@ -3,14 +3,14 @@ import { MailerService } from '@nestjs-modules/mailer';
 
 @Injectable()
 export class MailService {
-    constructor(private mailerService: MailerService) {}
-    
-    async sendOtp(email: string, otp: string){
-        await this.mailerService.sendMail({
-            from: process.env.EMAIL_NO_REPLY,
-            to: email,
-            subject: "Your OTP Code for Billora Login",
-            html: `
+  constructor(private mailerService: MailerService) {}
+
+  async sendOtp(email: string, otp: string) {
+    await this.mailerService.sendMail({
+      from: process.env.EMAIL_NO_REPLY,
+      to: email,
+      subject: 'Your OTP Code for Billora Login',
+      html: `
                 <!DOCTYPE html>
                 <html>
                 <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"></head>
@@ -76,16 +76,16 @@ export class MailService {
                 </table>
                 </body>
                 </html>
-            `
-        })
-    }
+            `,
+    });
+  }
 
-    async sendCredentials(email: string, password: string){
-        await this.mailerService.sendMail({
-            from: process.env.EMAIL_NO_REPLY,
-            to: email,
-            subject: "Your Billora Account Credentials",
-            html: `
+  async sendCredentials(email: string, password: string) {
+    await this.mailerService.sendMail({
+      from: process.env.EMAIL_NO_REPLY,
+      to: email,
+      subject: 'Your Billora Account Credentials',
+      html: `
                 <!DOCTYPE html>
                 <html>
                 <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"></head>
@@ -156,7 +156,7 @@ export class MailService {
                 </table>
                 </body>
                 </html>
-            `
-        })
-    }
+            `,
+    });
+  }
 }

@@ -1,14 +1,20 @@
-    import { useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Building2, MapPin, Hash, ChevronRight, ShieldCheck, Search, Loader2 } from "lucide-react";
-import { useAuth } from "../context/AuthContext";
+import { Building2, ChevronRight, ShieldCheck, Search, Loader2 } from "lucide-react";
+import { useAuth } from "@/features/auth/context/useAuth";
+import api from "@/api/axios";
+import { setAccessToken } from "../context/authStorage";
 
 type Store = {
-    id: string;
-    name: string;
-    address: string;
-    city: string;
-    branch: string;
+    storeId: string;
+    storeName: string;
+    role: string;
+};
+
+type SelectStoreResponse = {
+    success?: boolean;
+    message?: string;
+    accessToken?: string;
 };
 
 const PENDING_STORES_STORAGE_KEY = "billora_pending_stores";
@@ -24,11 +30,9 @@ function readPendingStores(): Store[] {
         return parsed.filter((item): item is Store => {
             if (!item || typeof item !== "object") return false;
             const row = item as Record<string, unknown>;
-            return typeof row.id === "string"
-                && typeof row.name === "string"
-                && typeof row.address === "string"
-                && typeof row.city === "string"
-                && typeof row.branch === "string";
+            return typeof row.storeId === "string"
+                && typeof row.storeName === "string"
+                && typeof row.role === "string";
         });
     } catch {
         return [];
@@ -44,24 +48,29 @@ export default function StoreSelectPage() {
 
     const filtered = stores.filter(
         (s) =>
-            s.name.toLowerCase().includes(search.toLowerCase()) ||
-            s.city.toLowerCase().includes(search.toLowerCase()) ||
-            s.address.toLowerCase().includes(search.toLowerCase())
+            s.storeName.toLowerCase().includes(search.toLowerCase()) ||
+            s.role.toLowerCase().includes(search.toLowerCase())
     );
 
-    function handleSelect(store: Store) {
-        setSelecting(store.id);
-        // Persist selected store so the app can use it downstream
-        localStorage.setItem("billora_selected_store", JSON.stringify(store));
+    async function handleSelect(store: Store) {
+        setSelecting(store.storeId);
 
-        setTimeout(() => {
-            const role = user?.role?.toLowerCase();
-            if (role === "owner") {
-                navigate("/owner/dashboard");
-            } else {
-                navigate("/owner/dashboard"); // fallback; extend for other roles
+        try {
+            const response = await api.post<SelectStoreResponse>("/auth/select-store", {
+                storeId: store.storeId,
+            });
+
+            if (response.data.success !== true || !response.data.accessToken) {
+                setSelecting(null);
+                return;
             }
-        }, 500);
+
+            setAccessToken(response.data.accessToken);
+            localStorage.setItem("billora_selected_store", JSON.stringify(store));
+            navigate("/owner/dashboard");
+        } catch {
+            setSelecting(null);
+        }
     }
 
     return (
@@ -132,10 +141,10 @@ export default function StoreSelectPage() {
                 ) : (
                     <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
                         {filtered.map((store) => {
-                            const isSelecting = selecting === store.id;
+                            const isSelecting = selecting === store.storeId;
                             return (
                                 <button
-                                    key={store.id}
+                                    key={store.storeId}
                                     onClick={() => handleSelect(store)}
                                     disabled={!!selecting}
                                     className={
@@ -166,20 +175,8 @@ export default function StoreSelectPage() {
 
                                     {/* Store info */}
                                     <div>
-                                        <div className="font-semibold text-white text-base leading-snug">{store.name}</div>
-                                        <div className="mt-0.5 text-xs text-white/40 font-medium">{store.branch} Branch</div>
-                                    </div>
-
-                                    {/* Address */}
-                                    <div className="flex items-start gap-2">
-                                        <MapPin size={13} className="text-white/30 mt-0.5 shrink-0" />
-                                        <div className="text-xs text-white/50 leading-relaxed">{store.address}</div>
-                                    </div>
-
-                                    {/* City chip */}
-                                    <div className="flex items-center gap-2">
-                                        <Hash size={11} className="text-white/25" />
-                                        <span className="text-xs text-white/40">{store.city}</span>
+                                        <div className="font-semibold text-white text-base leading-snug">{store.storeName}</div>
+                                        <div className="mt-0.5 text-xs text-white/40 font-medium">{store.role}</div>
                                     </div>
 
                                     {/* Selected overlay bar */}

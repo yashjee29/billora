@@ -1,25 +1,39 @@
 import { useMemo, useState } from "react";
 import { AxiosError } from "axios";
 import { useNavigate } from "react-router-dom";
-import api from "../../../api/axios";
-import { useAuth, clearAccessToken, setAccessToken, type AuthUser } from "../context/AuthContext";
+import api from "@/api/axios";
+import { useAuth } from "@/features/auth/context/useAuth";
+import { clearAccessToken, setAccessToken } from "../context/authStorage";
+import type { AuthUser } from "../context/auth.types";
+import {
+  APP_PERMISSIONS,
+  decodePermissionBitmask,
+  normalizeRole,
+} from "@/shared/access";
 
 export type Banner = null | { type: "success" | "error"; text: string };
 export type Step = "credentials" | "otp" | "done";
 
 const PENDING_STORES_STORAGE_KEY = "billora_pending_stores";
 
-type StoreForSelection = {
-  id: string;
-  name: string;
-  address: string;
-  city: string;
-  branch: string;
+type LoginResponse = {
+  success?: boolean;
+  message?: string;
+  email?: string;
 };
 
-function normalizeRole(role: string) {
-  return role.trim().toLowerCase();
-}
+type VerifyOtpResponse = {
+  success?: boolean;
+  message?: string;
+  accessToken?: string;
+  stores?: unknown[];
+};
+
+type StoreForSelection = {
+  storeId: string;
+  storeName: string;
+  role: string;
+};
 
 function extractPendingEmailFromLoginResponse(payload: unknown, fallbackEmail: string): string {
   if (!payload || typeof payload !== "object") return fallbackEmail;
@@ -37,7 +51,7 @@ function extractPendingEmailFromLoginResponse(payload: unknown, fallbackEmail: s
 function extractAccessTokenFromVerifyOtpResponse(payload: unknown): string | null {
   if (!payload || typeof payload !== "object") return null;
   const root = payload as Record<string, unknown>;
-  const token = root.accessToken ?? root.access_token ?? root.token;
+  const token = root.accessToken;
   return typeof token === "string" && token.trim() ? token.trim() : null;
 }
 
@@ -52,52 +66,70 @@ function extractStoresFromVerifyOtpResponse(payload: unknown): StoreForSelection
     .map((item, index): StoreForSelection | null => {
       if (!item || typeof item !== "object") return null;
 
-      const membership = item as Record<string, unknown>;
-      const storeRaw = membership.store;
-      const useNestedStore = storeRaw && typeof storeRaw === "object";
-      const store = useNestedStore ? (storeRaw as Record<string, unknown>) : membership;
+      const store = item as Record<string, unknown>;
 
-      const id = typeof store.id === "string" && store.id.trim()
-        ? store.id.trim()
-        : (typeof membership.storeId === "string" && membership.storeId.trim() ? membership.storeId.trim() : `STORE-${index + 1}`);
+      const storeId  =
+        typeof store.storeId === "string" && store.storeId.trim()
+          ? store.storeId.trim()
+          : `STORE-${index + 1}`;
 
-      const name = typeof store.name === "string" && store.name.trim()
-        ? store.name.trim()
-        : "Unnamed Store";
+      const storeName =
+        typeof store.storeName === "string" && store.storeName.trim()
+          ? store.storeName.trim()
+          : "Unnamed Store";
 
-      const addressLine1 = typeof store.addressLine1 === "string" ? store.addressLine1.trim() : "";
-      const addressLine2 = typeof store.addressLine2 === "string" ? store.addressLine2.trim() : "";
-      const address = [addressLine1, addressLine2].filter(Boolean).join(", ") || "Address not available";
+      const role =
+        typeof store.role === "string" && store.role.trim()
+          ? store.role.trim()
+          : "Branch";
 
-      const city = typeof store.city === "string" && store.city.trim()
-        ? store.city.trim()
-        : "Unknown City";
-
-      const branch = typeof store.code === "string" && store.code.trim()
-        ? store.code.trim()
-        : (typeof membership.role === "string" && membership.role.trim() ? membership.role.trim() : "Branch");
-
-      return { id, name, address, city, branch };
+      return {
+        storeId: storeId,
+        storeName: storeName,
+        role: role,
+      };
     })
     .filter((item): item is StoreForSelection => item !== null);
 }
 
+
 function buildUserFromMe(payload: unknown): AuthUser | null {
   if (!payload || typeof payload !== "object") return null;
-  const data = payload as Record<string, unknown>;
 
+  const data = payload as Record<string, unknown>;
   const roleValue = data.role;
+  const userIdValue = data.userId;
+  const nameValue = data.name;
+  const emailValue = data.email;
+  const storeIdValue = data.storeId;
+  const permsValue = data.perms;
+
   if (typeof roleValue !== "string" || !roleValue.trim()) return null;
 
+  const role = normalizeRole(roleValue);
+  const permissions =
+    role === "owner"
+      ? [APP_PERMISSIONS.FULL_ACCESS]
+      : decodePermissionBitmask(roleValue, typeof permsValue === "number" ? permsValue : null);
+
   return {
-    ...data,
-    role: normalizeRole(roleValue as string),
-    id: (data.userId ?? data.id) as string | number | undefined,
-    name: typeof data.firstName === "string" ? data.firstName
-        : typeof data.firstname === "string" ? data.firstname
-        : typeof data.name === "string" ? data.name
-        : (data.email as string | undefined),
-    email: typeof data.email === "string" ? data.email : undefined,
+    role,
+    permissions,
+    id:
+      typeof userIdValue === "string" || typeof userIdValue === "number"
+        ? userIdValue
+        : undefined,
+    name:
+      typeof nameValue === "string" && nameValue.trim()
+        ? nameValue
+        : typeof emailValue === "string"
+          ? emailValue
+          : undefined,
+    email: typeof emailValue === "string" ? emailValue : undefined,
+    storeId:
+      typeof storeIdValue === "string" && storeIdValue.trim()
+        ? storeIdValue
+        : undefined,
   };
 }
 
@@ -157,11 +189,21 @@ export function useLoginForm() {
     setIsSending(true);
 
     try {
-      const res = await api.post("/auth/login", {
+      const res = await api.post<LoginResponse>("/auth/login", {
         email: login.trim(),
         password,
       });
       const resolvedEmail = extractPendingEmailFromLoginResponse(res.data, login.trim());
+      if (res.data.success !== true) {
+        setBanner({
+          type: "error",
+          text: typeof res.data.message === "string" && res.data.message.trim()
+            ? res.data.message
+            : "Login failed. Please try again.",
+        });
+        setIsSending(false);
+        return;
+      }
       setPendingEmail(resolvedEmail);
       setOtpTarget(resolvedEmail);
       setStep("otp");
@@ -194,14 +236,32 @@ export function useLoginForm() {
 
     setIsSending(true);
 
-    let verifyPayload: unknown;
+    let verifyPayload: VerifyOtpResponse | unknown;
 
     try {
-      const res = await api.post("/auth/verify-otp", {
+      const res = await api.post<VerifyOtpResponse>("/auth/verify-otp", {
         email: pendingEmail,
         otp: otp.trim(),
       });
       verifyPayload = res.data;
+      if (
+        verifyPayload &&
+        typeof verifyPayload === "object" &&
+        "success" in verifyPayload &&
+        verifyPayload.success === false
+      ) {
+        const payloadWithMessage = verifyPayload as { message?: unknown };
+
+        const message =
+          typeof payloadWithMessage.message === "string" &&
+          payloadWithMessage.message.trim()
+            ? payloadWithMessage.message
+            : "OTP verification failed.";
+
+        setIsSending(false);
+        setBanner({ type: "error", text: message });
+        return;
+      }
     } catch (error) {
       setIsSending(false);
       setBanner({ type: "error", text: getAxiosErrorMessage(error) });
@@ -250,6 +310,7 @@ export function useLoginForm() {
     localStorage.setItem(PENDING_STORES_STORAGE_KEY, JSON.stringify(stores));
     setUser({
       role: "shop_user",
+      permissions: [],
       email: pendingEmail,
       name: pendingEmail,
     });
@@ -270,25 +331,10 @@ export function useLoginForm() {
   }
 
   async function resendOtp() {
-    if (!pendingEmail.trim()) {
-      setBanner({ type: "error", text: "Please login first to request OTP." });
-      return;
-    }
-
-    setBanner(null);
-    setOtp("");
-    setIsSending(true);
-
-    try {
-      await api.post("/auth/resend-otp", {
-        email: pendingEmail,
-      });
-      setBanner({ type: "success", text: "OTP resent. Check your inbox." });
-    } catch (error) {
-      setBanner({ type: "error", text: getAxiosErrorMessage(error) });
-    } finally {
-      setIsSending(false);
-    }
+    setBanner({
+      type: "error",
+      text: "Resend OTP is not implemented yet. Please go back and login again.",
+    });
   }
 
   function changeLogin() {

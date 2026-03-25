@@ -7,8 +7,15 @@ import { JwtStrategy } from 'src/jwt/jwt.strategy';
 import { MailModule } from '../mail/mail.module';
 
 @Module({
-  imports: [PrismaModule, JwtModule.register({secret:process.env.JWT_SECRET, signOptions: { expiresIn: '1d' }}), MailModule],
+  imports: [
+    PrismaModule,
+    JwtModule.register({
+      secret: process.env.JWT_SECRET,
+      signOptions: { expiresIn: '1d' },
+    }),
+    MailModule,
+  ],
   controllers: [AuthController],
-  providers: [AuthService, JwtStrategy]
+  providers: [AuthService, JwtStrategy],
 })
 export class AuthModule {}

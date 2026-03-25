@@ -3,11 +3,10 @@ import {
   IsOptional,
   IsBoolean,
   IsEmail,
-  IsNotEmpty
+  IsNotEmpty,
 } from 'class-validator';
 
 export class CreateStoreDto {
-
   // Store Identity
 
   @IsString()
@@ -26,7 +25,6 @@ export class CreateStoreDto {
 
   @IsString()
   currency: string;
-
 
   // Location
 
@@ -52,7 +50,6 @@ export class CreateStoreDto {
   @IsString()
   mapsLink?: string;
 
-
   // Contact Info
 
   @IsString()
@@ -70,7 +67,6 @@ export class CreateStoreDto {
   @IsString()
   managerPhone?: string;
 
-
   // Operating Hours
 
   @IsString()
@@ -82,7 +78,6 @@ export class CreateStoreDto {
   @IsString()
   workingDays: string;
 
-
   // Billing
 
   @IsBoolean()
@@ -91,7 +86,6 @@ export class CreateStoreDto {
   @IsOptional()
   @IsString()
   vatNumber?: string;
-
 
   // Internal Notes
 

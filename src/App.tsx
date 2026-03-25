@@ -1,12 +1,12 @@
-import AppRoutes from "./app/routes"
-import { AuthProvider } from "./features/auth/context/AuthContext"
+import AppRoutes from "@/app/routes";
+import { AppProviders } from "@/app/providers/AppProviders";
 
 function App() {
   return (
     <div className="min-h-screen text-white bg-black">
-      <AuthProvider>
+      <AppProviders>
         <AppRoutes />
-      </AuthProvider>
+      </AppProviders>
     </div>
   )
 }

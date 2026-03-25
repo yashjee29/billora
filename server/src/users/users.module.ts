@@ -7,6 +7,6 @@ import { RolesGuard } from 'src/auth/roles.guard';
 
 @Module({
   providers: [UserService, PrismaService, MailService, RolesGuard],
-  controllers: [UserController]
+  controllers: [UserController],
 })
 export class UserModule {}

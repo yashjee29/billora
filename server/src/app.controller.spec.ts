@@ -17,7 +17,7 @@ describe('AppController', () => {
   describe('root', () => {
     it('should return the health status', () => {
       expect(appController.health()).toEqual({
-        status: "Billora Backend Running"
+        status: 'Billora Backend Running',
       });
     });
   });

@@ -1,5 +1,5 @@
 import { Outlet } from "react-router-dom";
-import Sidebar from "../features/owner/layout/Sidebar.jsx";
+import { Sidebar } from "@/features";
 
 const OwnerLayout = () => {
     return(
