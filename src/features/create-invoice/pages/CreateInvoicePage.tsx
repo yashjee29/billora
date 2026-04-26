@@ -20,6 +20,7 @@ export default function CreateInvoicePage() {
         canSubmit={form.canSubmit}
         onBack={() => navigate(-1)}
         onSubmit={form.submit}
+        isSaving={form.isSaving}
       />
 
       <CreateInvoiceBanner banner={form.banner} />
@@ -94,6 +95,7 @@ export default function CreateInvoicePage() {
               dueDate={form.dueDate}
               canSubmit={form.canSubmit}
               onSubmit={form.submit}
+              isSaving={form.isSaving}
             />
           </div>
         </div>

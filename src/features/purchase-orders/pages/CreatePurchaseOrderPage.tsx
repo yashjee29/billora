@@ -74,7 +74,7 @@ export default function CreatePurchaseOrderPage() {
     addLine,
     removeLine,
     updateLine,
-    typeLineProductCodeSuffix,
+    typeProductCodeSuffix,
     clampNumber,
   } = useCreatePurchaseOrderForm();
 
@@ -119,7 +119,7 @@ export default function CreatePurchaseOrderPage() {
           </button>
 
           <Link
-            to="/owner/purchase-orders"
+            to="/app/purchase-orders"
             className="flex items-center gap-2 bg-[#1F1F1F] hover:bg-[#2A2A2A] border border-white/5 px-4 py-2 rounded-xl text-base transition-all"
           >
             <ShoppingCart size={18} />
@@ -224,7 +224,7 @@ export default function CreatePurchaseOrderPage() {
             icon={<ShoppingCart className="text-white/70" size={18} />}
           >
             <div className="flex items-center justify-between mb-4">
-              <div className="text-sm text-white/50">Tip: Unit cost defaults to product cost price</div>
+              <div className="text-sm text-white/50">Tip: Enter a product code to fetch product details and default cost price.</div>
               <button
                 type="button"
                 onClick={addLine}
@@ -238,7 +238,7 @@ export default function CreatePurchaseOrderPage() {
             <div className="border border-white/5 rounded-2xl overflow-hidden">
               <div className="grid grid-cols-12 gap-3 px-4 py-3 bg-black/30 text-xs text-white/60">
                 <div className="col-span-2">Product Code</div>
-                <div className="col-span-4">Product Name</div>
+                <div className="col-span-4">Resolved Product</div>
                 <div className="col-span-2 text-right">Qty</div>
                 <div className="col-span-3 text-right">Unit Cost (AED)</div>
                 <div className="col-span-1"></div>
@@ -252,7 +252,7 @@ export default function CreatePurchaseOrderPage() {
                         <span className="absolute left-4 text-sm text-white/70 select-none">{codePrefix}</span>
                         <input
                           value={getCodeSuffix(l.productCode)}
-                          onChange={(e) => typeLineProductCodeSuffix(l.id, normalizeCodeSuffix(e.target.value))}
+                          onChange={(e) => typeProductCodeSuffix(l.id, normalizeCodeSuffix(e.target.value))}
                           className={inputBase + " pl-12"}
                           placeholder="Type product code"
                           autoComplete="off"
@@ -262,9 +262,9 @@ export default function CreatePurchaseOrderPage() {
 
                     <div className="col-span-4">
                       <input
-                        value={l.product?.name ?? ""}
+                        value={l.productName}
                         className={inputBase}
-                        placeholder="Auto-filled"
+                        placeholder="Auto-filled after code lookup"
                         readOnly
                       />
                     </div>
@@ -383,10 +383,10 @@ export default function CreatePurchaseOrderPage() {
                 </div>
                 <div className="flex items-center justify-between">
                   <div className="text-white/60">Expected date</div>
-                  <div className={expectedDate ? "text-white" : "text-white/40"}>{expectedDate || "—"}</div>
+                  <div className={expectedDate ? "text-white" : "text-white/40"}>{expectedDate || "-"}</div>
                 </div>
               </div>
-              <div className="mt-5 text-xs text-white/40">UI-only mock. Wire to backend endpoints later.</div>
+              <div className="mt-5 text-xs text-white/40">Product code lookup now uses the product API.</div>
             </div>
           </div>
         </div>

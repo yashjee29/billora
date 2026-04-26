@@ -8,7 +8,6 @@ export const mockInvoices: Invoice[] = [
     total: 15420,
     date: "2024-12-05",
     store: "Dubai Main",
-    profit: 4850,
     status: "paid",
   },
   {
@@ -18,7 +17,6 @@ export const mockInvoices: Invoice[] = [
     total: 8750,
     date: "2024-12-05",
     store: "Dubai Main",
-    profit: 2340,
     status: "pending",
   },
   {
@@ -28,7 +26,6 @@ export const mockInvoices: Invoice[] = [
     total: 23100,
     date: "2024-12-04",
     store: "Dubai Main",
-    profit: 7200,
     status: "paid",
   },
 ];

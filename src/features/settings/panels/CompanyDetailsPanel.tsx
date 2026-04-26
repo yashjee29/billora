@@ -10,7 +10,10 @@ interface CompanyDetailsPanelProps {
   onPhoneNumberChange: (value: string) => void;
   address: string;
   onAddressChange: (value: string) => void;
+  logoUrl?: string | null;
   onLogoSelect: (file: File) => void;
+  onLogoRemove: () => void;
+  isRemovingLogo: boolean;
 }
 
 export default function CompanyDetailsPanel({
@@ -20,7 +23,10 @@ export default function CompanyDetailsPanel({
   onPhoneNumberChange,
   address,
   onAddressChange,
+  logoUrl,
   onLogoSelect,
+  onLogoRemove,
+  isRemovingLogo,
 }: CompanyDetailsPanelProps) {
   return (
     <SettingsCard
@@ -45,7 +51,12 @@ export default function CompanyDetailsPanel({
         onChange={onAddressChange}
       />
 
-      <LogoUploader onFileSelect={onLogoSelect} />
+      <LogoUploader
+        logoUrl={logoUrl}
+        onFileSelect={onLogoSelect}
+        onRemove={onLogoRemove}
+        isRemoving={isRemovingLogo}
+      />
     </SettingsCard>
   );
 }

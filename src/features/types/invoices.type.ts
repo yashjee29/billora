@@ -5,6 +5,5 @@ export interface Invoice {
   total: number;
   date: string;
   store: string;
-  profit: number;
   status: "paid" | "pending" | "overdue";
 }

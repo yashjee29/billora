@@ -1,75 +1,97 @@
-import { useMemo } from "react";
+import { useEffect, useState } from "react";
+import { AxiosError } from "axios";
+import api from "@/api/axios";
 
-export type SalesOverviewPoint = {
+export type ReportSalesOverviewPoint = {
   name: string;
   sales: number;
 };
 
-export type ProfitTrendPoint = {
+export type ReportProfitTrendPoint = {
   month: string;
   profit: number;
 };
 
-export type StorePerformancePoint = {
+export type ReportStorePerformancePoint = {
   name: string;
   value: number;
 };
 
-export type TopSellingProduct = {
+export type ReportTopSellingProduct = {
   name: string;
   value: number;
 };
+
+type ReportsSummaryResponse = {
+  salesOverviewData: ReportSalesOverviewPoint[];
+  salesOverviewYTicks: number[];
+  profitTrendsData: ReportProfitTrendPoint[];
+  storePerformanceData: ReportStorePerformancePoint[];
+  topSellingProducts: ReportTopSellingProduct[];
+};
+
+function getAxiosErrorMessage(error: unknown) {
+  if (error instanceof AxiosError) {
+    const data = error.response?.data;
+
+    if (data && typeof data === "object") {
+      const maybeMessage =
+        (data as { message?: unknown; error?: unknown }).message ??
+        (data as { message?: unknown; error?: unknown }).error;
+
+      if (typeof maybeMessage === "string" && maybeMessage.trim()) {
+        return maybeMessage;
+      }
+    }
+
+    if (error.response?.status) {
+      return `Reports request failed with status ${error.response.status}.`;
+    }
+  }
+
+  return "Unable to load reports summary. Please try again.";
+}
 
 export function useReports() {
-  const salesOverviewData = useMemo<SalesOverviewPoint[]>(
-    () => [
-      { name: "Week 1", sales: 320000 },
-      { name: "Week 2", sales: 350000 },
-      { name: "Week 3", sales: 330000 },
-      { name: "Week 4", sales: 420000 },
-    ],
-    []
-  );
+  const [summary, setSummary] = useState<ReportsSummaryResponse | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
-  const salesOverviewYTicks = useMemo(() => [0, 150000, 300000, 450000, 600000], []);
+  useEffect(() => {
+    let active = true;
 
-  const profitTrendsData = useMemo<ProfitTrendPoint[]>(
-    () => [
-      { month: "Jul", profit: 120000 },
-      { month: "Aug", profit: 150000 },
-      { month: "Sep", profit: 140000 },
-      { month: "Oct", profit: 170000 },
-      { month: "Nov", profit: 190000 },
-      { month: "Dec", profit: 210000 },
-    ],
-    []
-  );
+    async function loadSummary() {
+      setIsLoading(true);
+      setError(null);
 
-  const storePerformanceData = useMemo<StorePerformancePoint[]>(
-    () => [
-      { name: "Dubai Main", value: 45 },
-      { name: "Abu Dhabi", value: 30 },
-      { name: "Sharjah", value: 25 },
-    ],
-    []
-  );
+      try {
+        const response = await api.get<ReportsSummaryResponse>("/reports/summary");
+        if (!active) return;
+        setSummary(response.data);
+      } catch (loadError) {
+        if (!active) return;
+        setSummary(null);
+        setError(getAxiosErrorMessage(loadError));
+      } finally {
+        if (!active) return;
+        setIsLoading(false);
+      }
+    }
 
-  const topSellingProducts = useMemo<TopSellingProduct[]>(
-    () => [
-      { name: "Spigot Round Base", value: 45600 },
-      { name: "Glass Clamp D-Shape", value: 38200 },
-      { name: "Handrail Round 38mm", value: 32100 },
-      { name: "Shadal 50mm", value: 28900 },
-      { name: "End Cap Flat", value: 24500 },
-    ],
-    []
-  );
+    void loadSummary();
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   return {
-    salesOverviewData,
-    salesOverviewYTicks,
-    profitTrendsData,
-    storePerformanceData,
-    topSellingProducts,
+    salesOverviewData: summary?.salesOverviewData ?? [],
+    salesOverviewYTicks: summary?.salesOverviewYTicks ?? [0, 150000, 300000, 450000, 600000],
+    profitTrendsData: summary?.profitTrendsData ?? [],
+    storePerformanceData: summary?.storePerformanceData ?? [],
+    topSellingProducts: summary?.topSellingProducts ?? [],
+    isLoading,
+    error,
   };
 }

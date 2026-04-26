@@ -1,76 +1,106 @@
-import { useMemo } from "react";
+import { useEffect, useState } from "react";
+import { AxiosError } from "axios";
+import api from "@/api/axios";
 
-type SalesProfitPoint = {
+type DashboardSalesProfitPoint = {
   name: string;
   sales: number;
   profit: number;
 };
 
+type DashboardResponse = {
+  kpis: Array<{
+    title: string;
+    value: string;
+    change?: string;
+    positive?: boolean;
+  }>;
+  lowStockItems: Array<{
+    name: string;
+    sku: string;
+    units: number;
+    min: number;
+  }>;
+  stores: Array<{
+    name: string;
+    sales: string;
+    orders: number;
+    growth: number;
+  }>;
+  recentInvoices: Array<{
+    name: string;
+    id: string;
+    date: string;
+    amount: string;
+    status: "paid" | "pending" | "overdue";
+  }>;
+  chartData: DashboardSalesProfitPoint[];
+  chartYAxisTicks: number[];
+};
+
+function getAxiosErrorMessage(error: unknown) {
+  if (error instanceof AxiosError) {
+    const data = error.response?.data;
+
+    if (data && typeof data === "object") {
+      const maybeMessage =
+        (data as { message?: unknown; error?: unknown }).message ??
+        (data as { message?: unknown; error?: unknown }).error;
+
+      if (typeof maybeMessage === "string" && maybeMessage.trim()) {
+        return maybeMessage;
+      }
+    }
+
+    if (error.response?.status) {
+      return `Dashboard request failed with status ${error.response.status}.`;
+    }
+  }
+
+  return "Unable to load dashboard summary. Please try again.";
+}
+
 export function useOwnerDashboard() {
-  const kpis = useMemo(
-    () => [
-      { title: "Total Sales Today", value: "AED 28,450", change: "12.5%", positive: true },
-      { title: "Total Profit Today", value: "AED 9,240", change: "8.3%", positive: true },
-      { title: "Low Stock Count", value: "23 Items", change: "5.2%", positive: false },
-      { title: "Pending Deliveries", value: "12 Orders" },
-    ],
-    []
-  );
+  const [summary, setSummary] = useState<DashboardResponse | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
-  const lowStockItems = useMemo(
-    () => [
-      { name: "Shadal 50mm", sku: "C/SHD-001", units: 12, min: 50 },
-      { name: "Spigot Glass", sku: "C/SPG-003", units: 8, min: 30 },
-      { name: "Handrail Bracket", sku: "C/HRL-012", units: 5, min: 25 },
-      { name: "Glass Clamp", sku: "C/CLP-007", units: 18, min: 40 },
-      { name: "Spacer 10mm", sku: "C/SPC-002", units: 22, min: 60 },
-    ],
-    []
-  );
+  useEffect(() => {
+    let active = true;
 
-  const stores = useMemo(
-    () => [
-      { name: "Dubai Main Store", sales: "AED 145,200", orders: 234, growth: 12.5 },
-      { name: "Abu Dhabi Branch", sales: "AED 98,400", orders: 156, growth: 8.2 },
-      { name: "Sharjah Outlet", sales: "AED 67,800", orders: 98, growth: -2.4 },
-      { name: "Ajman Store", sales: "AED 54,300", orders: 82, growth: 4.6 },
-      { name: "Ras Al Khaimah Branch", sales: "AED 39,750", orders: 61, growth: -1.8 },
-    ],
-    []
-  );
+    async function loadSummary() {
+      setIsLoading(true);
+      setError(null);
 
-  const recentInvoices = useMemo(
-    () => [
-      { name: "Al Futtaim Trading", id: "INV-2024-001", date: "Today", amount: "AED 15,420", status: "paid" as const },
-      { name: "Emirates Glass LLC", id: "INV-2024-002", date: "Today", amount: "AED 8,750", status: "pending" as const },
-      { name: "Dubai Steel Works", id: "INV-2024-003", date: "Yesterday", amount: "AED 23,100", status: "paid" as const },
-      { name: "Sharjah Metals", id: "INV-2024-004", date: "Yesterday", amount: "AED 6,890", status: "paid" as const },
-      { name: "Abu Dhabi Fixtures", id: "INV-2024-005", date: "2 days ago", amount: "AED 12,340", status: "overdue" as const },
-    ],
-    []
-  );
+      try {
+        const response = await api.get<DashboardResponse>("/dashboard/summary");
+        if (!active) return;
+        setSummary(response.data);
+      } catch (loadError) {
+        if (!active) return;
+        setSummary(null);
+        setError(getAxiosErrorMessage(loadError));
+      } finally {
+        if (!active) return;
+        setIsLoading(false);
+      }
+    }
 
-  const chartData = useMemo<SalesProfitPoint[]>(
-    () => [
-      { name: "Mon", sales: 12000, profit: 5000 },
-      { name: "Tue", sales: 15000, profit: 5500 },
-      { name: "Wed", sales: 18000, profit: 6400 },
-      { name: "Thu", sales: 15000, profit: 5000 },
-      { name: "Fri", sales: 23000, profit: 8200 },
-      { name: "Sat", sales: 28500, profit: 9800 },
-      { name: "Sun", sales: 19500, profit: 6700 },
-    ],
-    []
-  );
+    void loadSummary();
 
-  const chartYAxisTicks = useMemo(() => [0, 8000, 15000, 23000, 30000], []);
+    return () => {
+      active = false;
+    };
+  }, []);
 
   return {
-    kpis,
-    lowStockItems,
-    stores,
-    recentInvoices,
-    chartData,
-    chartYAxisTicks,
+    kpis: summary?.kpis ?? [],
+    lowStockItems: summary?.lowStockItems ?? [],
+    stores: summary?.stores ?? [],
+    recentInvoices: summary?.recentInvoices ?? [],
+    chartData: summary?.chartData ?? [],
+    chartYAxisTicks: summary?.chartYAxisTicks ?? [0, 8000, 15000, 23000, 30000],
+    isLoading,
+    error,
   };
 }

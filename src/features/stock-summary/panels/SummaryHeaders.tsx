@@ -1,6 +1,11 @@
 import SummaryCard from "../components/SummaryCard";
 
-const LedgerHeader = () => {
+interface Props {
+    totalStockValue: number;
+    lowStockItems: number;
+}
+
+const LedgerHeader = ({ totalStockValue, lowStockItems }: Props) => {
     return(
         <div className="flex items-center justify-between">
             <div>
@@ -13,8 +18,15 @@ const LedgerHeader = () => {
             </div>
 
             <div className="flex items-center gap-3 text-center">
-                <SummaryCard title="Total Stock Value" value="AED 84,443" color="text-white" />
-                <SummaryCard title="Low Stock Items" value="5" color="text-[#D18C15]" />
+                <SummaryCard
+                    title="Total Stock Value"
+                    value={`AED ${totalStockValue.toLocaleString("en-AE", {
+                        minimumFractionDigits: 2,
+                        maximumFractionDigits: 2,
+                    })}`}
+                    color="text-white"
+                />
+                <SummaryCard title="Low Stock Items" value={String(lowStockItems)} color="text-[#D18C15]" />
             </div>
         </div>
     )

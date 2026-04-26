@@ -53,56 +53,47 @@ export function useUsers() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    let active = true;
+  async function fetchUsers() {
+    setIsLoading(true);
+    setError(null);
 
-    async function fetchUsers() {
-      setIsLoading(true);
-      setError(null);
-
-      const accessToken = localStorage.getItem(AUTH_TOKEN_STORAGE_KEY);
-      if (!accessToken) {
-        if (!active) return;
-        setError("Authentication token missing. Please login again.");
-        setIsLoading(false);
-        return;
-      }
-
-      try {
-        const response = await api.get<ApiUser[]>("/users", {
-          headers: {
-            Authorization: `Bearer ${accessToken}`,
-          },
-        });
-
-        if (!active) return;
-        const rows = Array.isArray(response.data) ? response.data : [];
-        setUsers(rows.map(mapApiUser));
-      } catch (err) {
-        if (!active) return;
-
-        let message = "Failed to load users.";
-        if (err instanceof AxiosError) {
-          const payload = err.response?.data as { message?: unknown } | undefined;
-          if (typeof payload?.message === "string" && payload.message.trim()) {
-            message = payload.message;
-          } else if (err.response?.status === 401) {
-            message = "Session expired. Please login again.";
-          } else if (err.response?.status === 403) {
-            message = "Only owners can access users list.";
-          }
-        }
-
-        setError(message);
-      } finally {
-        if (active) setIsLoading(false);
-      }
+    const accessToken = localStorage.getItem(AUTH_TOKEN_STORAGE_KEY);
+    if (!accessToken) {
+      setError("Authentication token missing. Please login again.");
+      setIsLoading(false);
+      return;
     }
 
-    fetchUsers();
-    return () => {
-      active = false;
-    };
+    try {
+      const response = await api.get<ApiUser[]>("/users", {
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+        },
+      });
+
+      const rows = Array.isArray(response.data) ? response.data : [];
+      setUsers(rows.map(mapApiUser));
+    } catch (err) {
+      let message = "Failed to load users.";
+      if (err instanceof AxiosError) {
+        const payload = err.response?.data as { message?: unknown } | undefined;
+        if (typeof payload?.message === "string" && payload.message.trim()) {
+          message = payload.message;
+        } else if (err.response?.status === 401) {
+          message = "Session expired. Please login again.";
+        } else if (err.response?.status === 403) {
+          message = "Only owners can access users list.";
+        }
+      }
+
+      setError(message);
+    } finally {
+      setIsLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    void fetchUsers();
   }, []);
 
   const filteredUsers = useMemo(() => {
@@ -127,5 +118,6 @@ export function useUsers() {
     setRoleFilter,
     isLoading,
     error,
+    refetchUsers: fetchUsers,
   };
 }

@@ -30,10 +30,14 @@ export class ProductsController {
   @Get()
   @Roles('OWNER')
   @UseGuards(JwtAuthGuard, RolesGuard)
-  getProducts(@Query('page') page?: string, @Query('size') size?: string) {
+  getProducts(
+    @Query('page') page?: string,
+    @Query('size') size?: string,
+    @Query('q') q?: string,
+  ) {
     const parsedPage = Number(page ?? 0);
     const parsedSize = Number(size ?? 100);
-    return this.productsService.getProducts(parsedPage, parsedSize);
+    return this.productsService.getProducts(parsedPage, parsedSize, q);
   }
 
   @Get(':id')

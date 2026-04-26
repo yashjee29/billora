@@ -9,6 +9,12 @@ import { MailModule } from './mail/mail.module';
 import { StoresModule } from './stores/stores.module';
 import { UserModule } from './users/users.module';
 import { ProductsModule } from './products/products.module';
+import { InvoicesModule } from './invoices/invoices.module';
+import { PurchaseOrdersModule } from './purchase-orders/purchase-orders.module';
+import { DashboardModule } from './dashboard/dashboard.module';
+import { ReportsModule } from './reports/reports.module';
+import { StockLedgerModule } from './stock-ledger/stock-ledger.module';
+import { SettingsModule } from './settings/settings.module';
 
 @Module({
   imports: [
@@ -22,6 +28,12 @@ import { ProductsModule } from './products/products.module';
     StoresModule,
     UserModule,
     ProductsModule,
+    InvoicesModule,
+    PurchaseOrdersModule,
+    DashboardModule,
+    ReportsModule,
+    StockLedgerModule,
+    SettingsModule,
     // ThrottlerModule.forRoot({
     //   throttlers: [
     //     {

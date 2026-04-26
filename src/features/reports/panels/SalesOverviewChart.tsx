@@ -8,10 +8,10 @@ import {
   AreaChart,
 } from "recharts";
 import SalesOverviewTooltip from "../components/SalesOverviewTooltip";
-import { type SalesOverviewPoint } from "../hooks/useReports";
+import { type ReportSalesOverviewPoint } from "../hooks/useReports";
 
 interface SalesOverviewChartProps {
-  data: SalesOverviewPoint[];
+  data: ReportSalesOverviewPoint[];
   yTicks: number[];
 }
 

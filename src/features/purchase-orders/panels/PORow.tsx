@@ -1,12 +1,16 @@
 import { type PurchaseOrder } from "../../types/po.type";
-import { Eye, Building2 } from "lucide-react";
+import { Eye, Building2, Printer, Trash2 } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { exportPurchaseOrderPdf } from "../../documents/pdf/exportDocuments";
 
 interface Props {
   order: PurchaseOrder;
-  onViewOrder: (orderId: string) => void;
+  isDeleting: boolean;
+  onDeleteOrder: () => void;
 }
 
-export default function PORow({ order, onViewOrder }: Props) {
+export default function PORow({ order, isDeleting, onDeleteOrder }: Props) {
+  const navigate = useNavigate();
   const statusColor =
     order.status === "pending"
       ? "bg-yellow-500/10 text-yellow-400"
@@ -62,7 +66,10 @@ export default function PORow({ order, onViewOrder }: Props) {
 
       {/* Total */}
       <div className="text-right font-semibold pr-5">
-        {order.total.toLocaleString("en-AE")}
+        AED {order.total.toLocaleString("en-AE", {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2,
+        })}
       </div>
 
       {/* Expected */}
@@ -78,9 +85,30 @@ export default function PORow({ order, onViewOrder }: Props) {
       </div>
 
       {/* Actions */}
-      <button type="button" onClick={() => onViewOrder(order.id)} className="flex items-center justify-center text-white/60 hover:text-white cursor-pointer">
-        <Eye size={18} />
-      </button>
+      <div className="flex items-center justify-center gap-4 text-white/60">
+        <button type="button" onClick={() => navigate(`/app/purchase-orders/${order.poNumber}`)} className="hover:text-white cursor-pointer transition">
+          <Eye size={18} />
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            void exportPurchaseOrderPdf(order.poNumber);
+          }}
+          className="hover:text-white cursor-pointer transition"
+          aria-label={`Download ${order.poNumber} PDF`}
+        >
+          <Printer size={18} />
+        </button>
+        <button
+          type="button"
+          onClick={onDeleteOrder}
+          disabled={isDeleting}
+          className="hover:text-red-400 cursor-pointer transition disabled:opacity-50 disabled:cursor-not-allowed"
+          aria-label={`Delete ${order.poNumber}`}
+        >
+          <Trash2 size={18} />
+        </button>
+      </div>
 
     </div>
   );

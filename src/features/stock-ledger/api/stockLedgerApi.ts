@@ -26,7 +26,7 @@ type StockLedgerApiItem = {
   store: string;
 };
 
-type StockLedgerApiPage = {
+export type StockLedgerApiPage = {
   content: StockLedgerApiItem[];
   totalElements: number;
 };
@@ -53,7 +53,10 @@ function toLedgerEntry(item: StockLedgerApiItem): LedgerEntry {
   };
 }
 
-export async function listStockLedger(query: StockLedgerQuery) {
+export async function listStockLedger(query: StockLedgerQuery): Promise<{
+  entries: LedgerEntry[];
+  totalElements: number;
+}> {
   const response = await api.get<StockLedgerApiPage>("/stock-ledger", {
     params: {
       q: query.q,
@@ -72,6 +75,7 @@ export async function listStockLedger(query: StockLedgerQuery) {
   };
 }
 
+// Current UI only needs fire-and-forget create behavior; response shaping can be added when the create flow expands.
 export async function createStockLedgerEntry(request: CreateStockLedgerEntryRequest) {
   await api.post("/stock-ledger/entries", request);
 }

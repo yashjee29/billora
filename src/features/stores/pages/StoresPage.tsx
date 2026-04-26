@@ -73,7 +73,7 @@ export default function StoresPage() {
                 </div>
 
                 <button
-                    onClick={() => navigate("/owner/settings/add-store")}
+                    onClick={() => navigate("/app/settings/add-store")}
                     className="h-11 px-4 rounded-xl bg-white/90 text-black hover:bg-white/70 transition font-medium flex items-center gap-2"
                 >
                     <Plus size={16} />
@@ -142,8 +142,11 @@ export default function StoresPage() {
                     </div>
                 ) : (
                     filteredStores.length === 0 ? (
-                        <div className="bg-[#141414] border border-white/5 rounded-2xl p-10 text-center text-white/40">
-                            No stores found for the current filters.
+                        <div className="bg-[#141414] border border-white/5 rounded-2xl p-10 text-center">
+                            <div className="text-base font-medium text-white">No stores found</div>
+                            <div className="mt-2 text-sm text-white/40">
+                                Try changing the search term or status filter.
+                            </div>
                         </div>
                     ) : (
                         filteredStores.map((store) => {
@@ -165,7 +168,7 @@ export default function StoresPage() {
                                                     <StatusBadge status={store.status} />
                                                 </div>
                                                 <div className="text-xs text-white/40 mt-1">
-                                                    {store.code} • {store.city} • {store.type}
+                                                    {store.code} | {store.city} | {store.type}
                                                 </div>
                                                 <div className="text-sm text-white/50 mt-2">{store.address}</div>
                                             </div>
@@ -173,7 +176,7 @@ export default function StoresPage() {
 
                                         <div className="flex items-center gap-2 flex-wrap">
                                             <button
-                                                onClick={() => navigate(`/owner/settings/edit-store/${store.id}`)}
+                                                onClick={() => navigate(`/app/settings/edit-store/${store.id}`)}
                                                 className="h-10 px-4 rounded-xl bg-white/5 hover:bg-white/10 border border-white/5 transition text-sm font-medium flex items-center gap-2"
                                             >
                                                 <Pencil size={16} />

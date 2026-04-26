@@ -11,7 +11,6 @@ type ProductsApiItem = {
     productCode: string;
     name: string;
     category: string;
-    salePrice: number;
     costPrice: number;
     openingStock: number;
     reorderLevel: number;
@@ -29,7 +28,6 @@ function toProduct(item: ProductsApiItem): Product {
         code: item.productCode,
         name: item.name,
         category: item.category,
-        salePrice: item.salePrice,
         costPrice: item.costPrice,
         openingStock: item.openingStock,
         reorderLevel: item.reorderLevel,
@@ -43,8 +41,9 @@ function getAxiosErrorMessage(error: unknown) {
         const data = error.response?.data;
 
         if (data && typeof data === "object") {
-            const maybeMessage = (data as { message?: unknown; error?: unknown }).message
-                ?? (data as { message?: unknown; error?: unknown }).error;
+            const maybeMessage =
+                (data as { message?: unknown; error?: unknown }).message ??
+                (data as { message?: unknown; error?: unknown }).error;
 
             if (typeof maybeMessage === "string" && maybeMessage.trim()) {
                 return maybeMessage;
@@ -64,33 +63,42 @@ export const useProducts = () => {
     const [search, setSearch] = useState("");
     const [categoryFilter, setCategoryFilter] = useState(allFilter);
     const [products, setProducts] = useState<Product[]>([]);
-    const [deletingProductId, setDeletingProductId] = useState<string | null>(null);
+    const [isLoading, setIsLoading] = useState(true);
+    const [loadError, setLoadError] = useState<string | null>(null);
+    const [deletingProductCode, setDeletingProductCode] = useState<string | null>(null);
     const [productToDelete, setProductToDelete] = useState<Product | null>(null);
     const [deleteError, setDeleteError] = useState<string | null>(null);
 
-    function fetchProducts() {
-        api.get<ProductsApiPage>("/products", {
-            params: {
-                page: 0,
-                size: 100,
-            },
-        })
-            .then((response) => {
-                const items = Array.isArray(response.data?.content) ? response.data.content : [];
-                setProducts(items.map(toProduct));
-            })
-            .catch((error) => {
-                console.error("Error fetching products:", error);
-                setProducts([]);
+    // Product master is the shared source of truth for stock and product-code lookup flows.
+    async function fetchProducts() {
+        setIsLoading(true);
+        setLoadError(null);
+
+        try {
+            const response = await api.get<ProductsApiPage>("/products", {
+                params: {
+                    page: 0,
+                    size: 100,
+                },
             });
+
+            const items = Array.isArray(response.data?.content) ? response.data.content : [];
+            setProducts(items.map(toProduct));
+        } catch (error) {
+            console.error("Error fetching products:", error);
+            setProducts([]);
+            setLoadError(getAxiosErrorMessage(error));
+        } finally {
+            setIsLoading(false);
+        }
     }
 
     useEffect(() => {
-        fetchProducts();
+        void fetchProducts();
     }, []);
 
     function onEditProduct(product: Product) {
-        navigate(`/owner/products/edit/${product.id}`, {
+        navigate(`/app/products/edit/${product.code}`, {
             state: {
                 product,
             },
@@ -103,7 +111,7 @@ export const useProducts = () => {
     }
 
     function closeDeleteModal() {
-        if (deletingProductId) {
+        if (deletingProductCode) {
             return;
         }
 
@@ -116,33 +124,45 @@ export const useProducts = () => {
             return;
         }
 
-        setDeletingProductId(productToDelete.id);
+        setDeletingProductCode(productToDelete.code);
         setDeleteError(null);
+
         try {
-            await api.delete(`/products/${productToDelete.id}`);
-            setProducts((current) => current.filter((item) => item.id !== productToDelete.id));
+            await api.delete(`/products/${productToDelete.code}`);
+            setProducts((current) => current.filter((item) => item.code !== productToDelete.code));
+            setDeleteError(null);
             setProductToDelete(null);
         } catch (error) {
             setDeleteError(getAxiosErrorMessage(error));
         } finally {
-            setDeletingProductId(null);
+            setDeletingProductCode(null);
         }
     }
 
     const categories = useMemo(() => {
-        const uniqueCategories = Array.from(new Set(products.map((product) => product.category)));
+        const uniqueCategories = Array.from(
+            new Set(
+                products
+                    .map((product) => product.category.trim())
+                    .filter(Boolean)
+            )
+        ).sort((a, b) => a.localeCompare(b));
+
         return [allFilter, ...uniqueCategories];
     }, [products]);
+
 
     const filteredProducts = useMemo(() => {
         const normalizedSearch = search.trim().toLowerCase();
 
         return products.filter((product) => {
-            const matchesCategory = categoryFilter === allFilter || product.category === categoryFilter;
+            const matchesCategory =
+                categoryFilter === allFilter || product.category === categoryFilter;
             const matchesSearch =
                 normalizedSearch.length === 0 ||
                 product.code.toLowerCase().includes(normalizedSearch) ||
-                product.name.toLowerCase().includes(normalizedSearch);
+                product.name.toLowerCase().includes(normalizedSearch) ||
+                product.category.toLowerCase().includes(normalizedSearch);
 
             return matchesCategory && matchesSearch;
         });
@@ -151,12 +171,14 @@ export const useProducts = () => {
     return {
         products,
         filteredProducts,
+        isLoading,
+        loadError,
         categories,
         search,
         setSearch,
         categoryFilter,
         setCategoryFilter,
-        deletingProductId,
+        deletingProductCode,
         productToDelete,
         deleteError,
         onEditProduct,

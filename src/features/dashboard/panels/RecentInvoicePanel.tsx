@@ -31,9 +31,15 @@ const RecentInvoicePanel = ({items}: Props) => {
 
             {/* Body */}
             <div className="space-y-4">
-                {items.map((item, index) => (
-                    <RecentInvoiceItem key={index} {...item}/>
-                ))}
+                {items.length === 0 ? (
+                    <div className="rounded-xl border border-white/5 bg-black/20 px-4 py-6 text-center text-sm text-white/40">
+                        No recent invoices are available yet.
+                    </div>
+                ) : (
+                    items.map((item, index) => (
+                        <RecentInvoiceItem key={index} {...item}/>
+                    ))
+                )}
             </div>
         </div>
     )

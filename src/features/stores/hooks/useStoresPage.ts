@@ -146,7 +146,7 @@ export function useStoresPage() {
             }
         }
 
-        fetchStores();
+        void fetchStores();
         return () => {
             active = false;
         };

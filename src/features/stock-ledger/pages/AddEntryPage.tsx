@@ -78,7 +78,7 @@ export default function AddEntryPage() {
       <div className="flex items-start justify-between gap-6">
         <div>
           <h1 className="text-3xl font-bold text-white">Add Entry</h1>
-          <p className="text-[#878787] font-semibold mt-1">Create a stock movement with live preview and transfer support</p>
+          <p className="text-[#878787] font-semibold mt-1">Create a stock movement by product code with live preview and transfer support</p>
         </div>
 
         <div className="flex items-center gap-3">
@@ -91,7 +91,7 @@ export default function AddEntryPage() {
           </button>
 
           <Link
-            to="/owner/stock-ledger"
+            to="/app/stock-ledger"
             className="flex items-center gap-2 bg-[#1F1F1F] hover:bg-[#2A2A2A] border border-white/5 px-4 py-2 rounded-xl text-base transition-all"
           >
             <ClipboardList size={18} />
@@ -113,10 +113,25 @@ export default function AddEntryPage() {
       </div>
 
       {banner && (
-        <div className="bg-[#141414] border border-white/5 rounded-2xl px-5 py-4">
-          <div className="text-sm text-white/80">{banner.text}</div>
+        <div
+          className={
+            "rounded-2xl px-5 py-4 border " +
+            (banner.type === "success"
+              ? "bg-emerald-500/10 border-emerald-500/20"
+              : "bg-red-500/10 border-red-500/20")
+          }
+        >
+          <div
+            className={
+              "text-sm " +
+              (banner.type === "success" ? "text-emerald-100" : "text-red-200")
+            }
+          >
+            {banner.text}
+          </div>
         </div>
       )}
+
 
       <div className="grid grid-cols-3 gap-6">
         <div className="col-span-2 space-y-6">
@@ -212,7 +227,7 @@ export default function AddEntryPage() {
                           <input
                             value={l.product?.name ?? ""}
                             className={inputBase}
-                            placeholder="Auto-filled"
+                            placeholder="Resolved from product code"
                             readOnly
                           />
                         </div>
@@ -223,6 +238,7 @@ export default function AddEntryPage() {
                             <input
                               value={l.quantityRaw}
                               onChange={(e) => updateLine(l.id, { quantityRaw: e.target.value.replace(/[^0-9]/g, "") })}
+                              onBlur={() => updateLine(l.id, { quantityRaw: l.quantityRaw.trim() ? l.quantityRaw : "0" })}
                               className={inputBase + " pl-11 text-right"}
                               inputMode="numeric"
                               placeholder="0"
@@ -301,7 +317,7 @@ export default function AddEntryPage() {
                           {p.qty >= 0 ? `+${p.qty}` : p.qty}
                         </div>
                       </div>
-                      <div className="text-sm text-white/50 mt-1">{p.store} • {p.type.replace("_", " ")}</div>
+                      <div className="text-sm text-white/50 mt-1">{p.store} | {p.type.replace("_", " ")}</div>
                       <div className="text-xs text-white/40 mt-2 truncate">{p.ref}</div>
                     </div>
                   ))

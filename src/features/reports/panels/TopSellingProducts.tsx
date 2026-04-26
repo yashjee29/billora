@@ -1,11 +1,19 @@
-import { type TopSellingProduct } from "../hooks/useReports";
+import { type ReportTopSellingProduct } from "../hooks/useReports";
 
 interface TopSellingProductsProps {
-  products: TopSellingProduct[];
+  products: ReportTopSellingProduct[];
 }
 
 export default function TopSellingProducts({ products }: TopSellingProductsProps) {
-  const max = products[0].value;
+  if (products.length === 0) {
+    return (
+      <div className="rounded-2xl border border-white/5 bg-black/20 px-4 py-6 text-center text-sm text-white/40">
+        No top-selling product data is available yet.
+      </div>
+    );
+  }
+
+  const max = Math.max(1, ...products.map((product) => product.value));
 
   return (
     <div className="space-y-5">

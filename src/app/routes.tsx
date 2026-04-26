@@ -1,4 +1,5 @@
 import type { ReactElement } from "react";
+import { Suspense, lazy } from "react";
 import {
   BrowserRouter,
   Navigate,
@@ -6,28 +7,31 @@ import {
   Routes,
 } from "react-router-dom";
 
-import { LoginPage, StoreSelectPage, useAuth } from "@/features";
-import {
-  AddEntryPage,
-  AddProductPage,
-  AddStorePage,
-  AddUserPage,
-  CreateInvoicePage,
-  CreatePurchaseOrderPage,
-  InvoicesPage,
-  OwnerDashboard,
-  ProductsPage,
-  PurchaseOrdersPage,
-  ReportsPage,
-  SettingsPage,
-  StockLedgerPage,
-  StockSummaryPage,
-  StoresPage,
-  UsersPage,
-} from "@/features";
+import { useAuth } from "@/features";
 import { OwnerLayout } from "@/layouts";
 import { ProtectedRoute } from "@/services";
 import { APP_PERMISSIONS, APP_ROLES, type AppPermission } from "@/shared/access";
+
+const LoginPage = lazy(() => import("@/features/auth/pages/LoginPage"));
+const StoreSelectPage = lazy(() => import("@/features/auth/pages/StoreSelectPage"));
+const AddEntryPage = lazy(() => import("@/features/stock-ledger/pages/AddEntryPage"));
+const AddProductPage = lazy(() => import("@/features/products/pages/AddProductPage"));
+const AddStorePage = lazy(() => import("@/features/settings/pages/AddStorePage"));
+const AddUserPage = lazy(() => import("@/features/users/pages/AddUserPage"));
+const CreateInvoicePage = lazy(() => import("@/features/create-invoice/pages/CreateInvoicePage"));
+const CreatePurchaseOrderPage = lazy(() => import("@/features/purchase-orders/pages/CreatePurchaseOrderPage"));
+const InvoiceDetailsPage = lazy(() => import("@/features/invoices/pages/InvoiceDetailsPage"));
+const InvoicesPage = lazy(() => import("@/features/invoices/pages/InvoicesPage"));
+const OwnerDashboard = lazy(() => import("@/features/dashboard/pages/OwnerDashboard"));
+const ProductsPage = lazy(() => import("@/features/products/pages/ProductsPage"));
+const PurchaseOrderDetailsPage = lazy(() => import("@/features/purchase-orders/pages/PurchaseOrderDetailsPage"));
+const PurchaseOrdersPage = lazy(() => import("@/features/purchase-orders/pages/PurchaseOrdersPage"));
+const ReportsPage = lazy(() => import("@/features/reports/pages/ReportsPage"));
+const SettingsPage = lazy(() => import("@/features/settings/pages/SettingsPage"));
+const StockLedgerPage = lazy(() => import("@/features/stock-ledger/pages/StockLedgerPage"));
+const StockSummaryPage = lazy(() => import("@/features/stock-summary/pages/StockSummaryPage"));
+const StoresPage = lazy(() => import("@/features/stores/pages/StoresPage"));
+const UsersPage = lazy(() => import("@/features/users/pages/UsersPage"));
 
 type OwnerRouteConfig = {
   path: string;
@@ -77,6 +81,11 @@ const ownerRoutes: OwnerRouteConfig[] = [
     requiredPermissions: APP_PERMISSIONS.MANAGE_PURCHASE_ORDERS,
   },
   {
+    path: "purchase-orders/:poNumber",
+    element: <PurchaseOrderDetailsPage />,
+    requiredPermissions: APP_PERMISSIONS.MANAGE_PURCHASE_ORDERS,
+  },
+  {
     path: "purchase-orders/create",
     element: <CreatePurchaseOrderPage />,
     requiredPermissions: APP_PERMISSIONS.MANAGE_PURCHASE_ORDERS,
@@ -84,6 +93,11 @@ const ownerRoutes: OwnerRouteConfig[] = [
   {
     path: "invoices",
     element: <InvoicesPage />,
+    requiredPermissions: APP_PERMISSIONS.CREATE_INVOICE,
+  },
+  {
+    path: "invoices/:invoiceNo",
+    element: <InvoiceDetailsPage />,
     requiredPermissions: APP_PERMISSIONS.CREATE_INVOICE,
   },
   {
@@ -128,55 +142,67 @@ const ownerRoutes: OwnerRouteConfig[] = [
   },
 ];
 
+function RouteFallback() {
+  return (
+    <div className="min-h-screen bg-[#0B0B0B] text-white flex items-center justify-center">
+      <div className="rounded-2xl border border-white/5 bg-[#141414] px-6 py-4 text-sm text-white/50">
+        Loading page...
+      </div>
+    </div>
+  );
+}
+
 export default function AppRoutes() {
   const { user } = useAuth();
 
   return (
     <BrowserRouter>
-      <Routes>
-        <Route
-          path="/"
-          element={
-            user ? (
-              <Navigate
-                to={
-                  user.role?.toLowerCase() === APP_ROLES.OWNER
-                    ? "/owner/dashboard"
-                    : "/select-store"
+      <Suspense fallback={<RouteFallback />}>
+        <Routes>
+          <Route
+            path="/"
+            element={
+              user ? (
+                <Navigate
+                  to={
+                    user.role?.toLowerCase() === APP_ROLES.OWNER
+                      ? "/app/dashboard"
+                      : "/select-store"
+                  }
+                  replace
+                />
+              ) : (
+                <LoginPage />
+              )
+            }
+          />
+          <Route path="/select-store" element={<StoreSelectPage />} />
+          <Route
+            path="/app"
+            element={
+              <ProtectedRoute allowedRole={APP_ROLES.OWNER}>
+                <OwnerLayout />
+              </ProtectedRoute>
+            }
+          >
+            <Route index element={<Navigate to="dashboard" replace />} />
+            {ownerRoutes.map((route) => (
+              <Route
+                key={route.path}
+                path={route.path}
+                element={
+                  <ProtectedRoute
+                    allowedRole={APP_ROLES.OWNER}
+                    requiredPermissions={route.requiredPermissions}
+                  >
+                    {route.element}
+                  </ProtectedRoute>
                 }
-                replace
               />
-            ) : (
-              <LoginPage />
-            )
-          }
-        />
-        <Route path="/select-store" element={<StoreSelectPage />} />
-        <Route
-          path="/owner"
-          element={
-            <ProtectedRoute allowedRole={APP_ROLES.OWNER}>
-              <OwnerLayout />
-            </ProtectedRoute>
-          }
-        >
-          <Route index element={<Navigate to="dashboard" replace />} />
-          {ownerRoutes.map((route) => (
-            <Route
-              key={route.path}
-              path={route.path}
-              element={
-                <ProtectedRoute
-                  allowedRole={APP_ROLES.OWNER}
-                  requiredPermissions={route.requiredPermissions}
-                >
-                  {route.element}
-                </ProtectedRoute>
-              }
-            />
-          ))}
-        </Route>
-      </Routes>
+            ))}
+          </Route>
+        </Routes>
+      </Suspense>
     </BrowserRouter>
   );
 }

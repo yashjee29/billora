@@ -15,7 +15,7 @@ const InvoicesHeader = () => {
 
             <div className="flex items-center gap-3">
                 <Link
-                    to="/owner/invoices/create"
+            to="/app/invoices/create"
                     className="flex items-center gap-2 bg-white/90 text-black hover:bg-white/60 px-4 py-2 rounded-xl text-base transition-all"
                 >
                     <Plus size={20} />

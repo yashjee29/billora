@@ -135,7 +135,7 @@ export default function InvoiceDetailsPanel({
               Regenerate
             </button>
             <Link
-              to="/owner/invoices"
+            to="/app/invoices"
               className="flex-1 bg-white/5 hover:bg-white/10 text-white px-4 h-11 rounded-xl text-sm transition flex items-center justify-center"
             >
               View All

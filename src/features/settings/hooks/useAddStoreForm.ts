@@ -265,7 +265,7 @@ export function useAddStoreForm(storeId?: string) {
             }
 
             setBanner({ type: "success", text: isEditing ? "Store updated successfully." : "Store created successfully." });
-            setTimeout(() => navigate("/owner/settings"), 1000);
+        setTimeout(() => navigate("/app/settings"), 1000);
         } catch (error) {
             let message = isEditing ? "Failed to update store. Please try again." : "Failed to create store. Please try again.";
 

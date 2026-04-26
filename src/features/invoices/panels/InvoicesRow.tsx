@@ -1,11 +1,16 @@
 import { type Invoice } from "../../types/invoices.type";
-import { FileText, CalendarDays, Eye, Printer } from "lucide-react";
+import { FileText, CalendarDays, Eye, Printer, Trash2 } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { exportInvoicePdf } from "../../documents/pdf/exportDocuments";
 
 interface Props {
   invoice: Invoice;
+  isDeleting: boolean;
+  onDelete: () => void;
 }
 
-export default function InvoiceRow({ invoice }: Props) {
+export default function InvoiceRow({ invoice, isDeleting, onDelete }: Props) {
+  const navigate = useNavigate();
   const statusStyles = {
     paid: "bg-green-500/10 text-green-400",
     pending: "bg-yellow-500/10 text-yellow-400",
@@ -16,7 +21,7 @@ export default function InvoiceRow({ invoice }: Props) {
     <div
       className="
         grid
-        grid-cols-[1.4fr_2.2fr_1.2fr_1.3fr_1.2fr_1.2fr_1fr_0.8fr]
+        grid-cols-[1.4fr_2.2fr_1.2fr_1.3fr_1.2fr_1fr_0.8fr]
         items-center
         px-6 py-5
         border-b border-white/5
@@ -42,7 +47,11 @@ export default function InvoiceRow({ invoice }: Props) {
 
       {/* Total */}
       <div className="text-right font-semibold tabular-nums pr-4">
-        {invoice.total.toLocaleString("en-AE")}
+        AED {invoice.total.toLocaleString("en-AE", {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2,
+        })}
+
       </div>
 
       {/* Date */}
@@ -58,11 +67,6 @@ export default function InvoiceRow({ invoice }: Props) {
         </span>
       </div>
 
-      {/* Profit */}
-      <div className="text-right font-semibold text-green-400 tabular-nums pr-4">
-        {invoice.profit.toLocaleString("en-AE")}
-      </div>
-
       {/* Status */}
       <div className="pl-4">
         <span className={`px-3 py-1 rounded-full text-xs ${statusStyles[invoice.status]}`}>
@@ -72,8 +76,33 @@ export default function InvoiceRow({ invoice }: Props) {
 
       {/* Actions */}
       <div className="flex items-center justify-center gap-4 text-white/60">
-        <Eye size={18} className="hover:text-white cursor-pointer transition" />
-        <Printer size={18} className="hover:text-white cursor-pointer transition" />
+        <button
+          type="button"
+          onClick={() => navigate(`/app/invoices/${invoice.invoiceNo}`)}
+          className="hover:text-white cursor-pointer transition"
+          aria-label={`Open ${invoice.invoiceNo}`}
+        >
+          <Eye size={18} />
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            void exportInvoicePdf(invoice.invoiceNo);
+          }}
+          className="hover:text-white cursor-pointer transition"
+          aria-label={`Download ${invoice.invoiceNo} PDF`}
+        >
+          <Printer size={18} />
+        </button>
+        <button
+          type="button"
+          onClick={onDelete}
+          disabled={isDeleting}
+          className="hover:text-red-400 cursor-pointer transition disabled:opacity-50 disabled:cursor-not-allowed"
+          aria-label={`Delete ${invoice.invoiceNo}`}
+        >
+          <Trash2 size={18} />
+        </button>
       </div>
 
     </div>

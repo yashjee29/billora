@@ -4,9 +4,10 @@ type Props = {
   canSubmit: boolean;
   onBack: () => void;
   onSubmit: () => void;
+  isSaving: boolean;
 };
 
-export default function CreateInvoiceHeader({ canSubmit, onBack, onSubmit }: Props) {
+export default function CreateInvoiceHeader({ canSubmit, onBack, onSubmit, isSaving }: Props) {
   return (
     <div className="flex items-start justify-between gap-6">
       <div>
@@ -34,7 +35,7 @@ export default function CreateInvoiceHeader({ canSubmit, onBack, onSubmit }: Pro
           }
         >
           <Receipt size={18} />
-          Create Invoice
+          {isSaving ? "Saving..." : "Create Invoice"}
         </button>
       </div>
     </div>

@@ -7,10 +7,10 @@ import {
   ResponsiveContainer,
 } from "recharts";
 import ProfitTrendsTooltip from "../components/ProfitTrendsTooltip";
-import { type ProfitTrendPoint } from "../hooks/useReports";
+import { type ReportProfitTrendPoint } from "../hooks/useReports";
 
 interface ProfitTrendsChartProps {
-  data: ProfitTrendPoint[];
+  data: ReportProfitTrendPoint[];
 }
 
 export default function ProfitTrendsChart({ data }: ProfitTrendsChartProps) {

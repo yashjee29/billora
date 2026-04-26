@@ -4,9 +4,16 @@ import InvoiceRow from "./InvoicesRow";
 interface Props {
   data: Invoice[];
   totalInvoices: number;
+  deletingInvoiceNo: string | null;
+  onDeleteInvoice: (invoice: Invoice) => void;
 }
 
-export default function InvoicesTable({ data, totalInvoices }: Props) {
+export default function InvoicesTable({
+  data,
+  totalInvoices,
+  deletingInvoiceNo,
+  onDeleteInvoice,
+}: Props) {
   return (
     <div className="bg-[#141414] border border-white/5 rounded-2xl overflow-hidden">
 
@@ -14,7 +21,7 @@ export default function InvoicesTable({ data, totalInvoices }: Props) {
       <div
         className="
           grid
-          grid-cols-[1.4fr_2.2fr_1.2fr_1.3fr_1.2fr_1.2fr_1fr_0.8fr]
+          grid-cols-[1.4fr_2.2fr_1.2fr_1.3fr_1.2fr_1fr_0.8fr]
           px-6 py-4
           bg-black/40
           text-white/50
@@ -27,13 +34,17 @@ export default function InvoicesTable({ data, totalInvoices }: Props) {
         <div className="text-right pr-4">Total (AED)</div>
         <div className="pl-4">Date</div>
         <div>Store</div>
-        <div className="text-right pr-4">Profit (AED)</div>
         <div className="pl-4">Status</div>
         <div className="text-center">Actions</div>
       </div>
 
       {data.map((invoice) => (
-        <InvoiceRow key={invoice.id} invoice={invoice} />
+        <InvoiceRow
+          key={invoice.id}
+          invoice={invoice}
+          isDeleting={deletingInvoiceNo === invoice.invoiceNo}
+          onDelete={() => onDeleteInvoice(invoice)}
+        />
       ))}
 
         <div className="border-t border-white/5 px-5 py-4 flex items-center justify-between">

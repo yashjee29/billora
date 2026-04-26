@@ -10,10 +10,10 @@ import {
 } from "recharts";
 import StorePerformanceTooltip from "../components/StorePerformanceTooltip";
 import type { ComponentType } from "react";
-import { type StorePerformancePoint } from "../hooks/useReports";
+import { type ReportStorePerformancePoint } from "../hooks/useReports";
 
 interface StorePerformanceChartProps {
-  data: StorePerformancePoint[];
+  data: ReportStorePerformancePoint[];
 }
 
 type PieWithActiveShapeProps = React.ComponentProps<typeof Pie> & {

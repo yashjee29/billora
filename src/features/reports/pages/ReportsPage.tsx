@@ -14,13 +14,25 @@ export default function ReportsPage() {
     profitTrendsData,
     storePerformanceData,
     topSellingProducts,
+    isLoading,
+    error,
   } = useReports();
 
   return (
     <div className="space-y-6">
-
       <ReportsHeader />
 
+      {error ? (
+        <div className="rounded-2xl border border-red-500/20 bg-red-500/10 px-5 py-4 text-sm text-red-200">
+          {error}
+        </div>
+      ) : null}
+
+      {isLoading ? (
+        <div className="rounded-2xl border border-white/5 bg-[#141414] px-6 py-10 text-center text-sm text-white/50">
+          Loading reports summary...
+        </div>
+      ) : (
       <div className="grid grid-cols-2 gap-6">
         <ChartCard
           title="Sales Overview"
@@ -41,6 +53,7 @@ export default function ReportsPage() {
           <StorePerformanceChart data={storePerformanceData} />
         </ChartCard>
       </div>
+      )}
 
     </div>
   );

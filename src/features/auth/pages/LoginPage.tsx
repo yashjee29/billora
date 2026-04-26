@@ -70,6 +70,12 @@ export default function LoginPage() {
         resendOtp,
         changeLogin,
         backToLogin,
+        mockLoginEnabled,
+        mockLoginEmail,
+        mockLoginPassword,
+        mockOtp,
+        isMockOtpFlow,
+        fillMockCredentials,
     } = useLoginForm();
 
     return (
@@ -231,6 +237,28 @@ export default function LoginPage() {
                                     {isSending ? "Sending OTP..." : "Login & Send OTP"}
                                 </button>
 
+                                {mockLoginEnabled && (
+                                    <div className="bg-black/20 border border-white/5 rounded-2xl px-5 py-4 space-y-3">
+                                        <div className="flex items-center justify-between gap-3">
+                                            <div>
+                                                <div className="text-sm text-white font-semibold">Mock Resume Demo</div>
+                                                <div className="text-xs text-white/50 mt-1">Use these values to show login and OTP flow instantly.</div>
+                                            </div>
+                                            <button
+                                                type="button"
+                                                onClick={fillMockCredentials}
+                                                className="h-9 px-3 rounded-xl text-xs transition-all bg-white/10 hover:bg-white/20 text-white"
+                                            >
+                                                Fill Demo Data
+                                            </button>
+                                        </div>
+                                        <div className="grid sm:grid-cols-2 gap-2 text-xs text-white/70">
+                                            <div className="rounded-lg bg-black/30 border border-white/5 px-3 py-2">Email: {mockLoginEmail}</div>
+                                            <div className="rounded-lg bg-black/30 border border-white/5 px-3 py-2">Password: {mockLoginPassword}</div>
+                                        </div>
+                                    </div>
+                                )}
+
                                 <div className="bg-black/20 border border-white/5 rounded-2xl px-5 py-4">
                                     <div className="text-sm text-white font-semibold">Security check</div>
                                     <div className="text-sm text-white/50 mt-1">
@@ -255,7 +283,9 @@ export default function LoginPage() {
                                         />
                                     </div>
                                     <div className="text-xs text-white/40">
-                                        Mock note: OTP is generated on send. Verification checks the code you enter.
+                                        {isMockOtpFlow
+                                            ? `Mock OTP: ${mockOtp}`
+                                            : "Enter the OTP from your email inbox."}
                                     </div>
                                 </div>
 

@@ -15,6 +15,17 @@ export type Banner = null | { type: "success" | "error"; text: string };
 export type Step = "credentials" | "otp" | "done";
 
 const PENDING_STORES_STORAGE_KEY = "billora_pending_stores";
+const MOCK_ACCESS_TOKEN = "mock-access-token";
+const MOCK_LOGIN_CONFIG = {
+  enabled:
+    String(import.meta.env.VITE_ENABLE_MOCK_AUTH ?? "true").toLowerCase() !==
+    "false",
+  email: "demo@billora.app",
+  password: "Demo@123",
+  otp: "123456",
+  userId: "mock-owner-1",
+  name: "Billora Demo Owner",
+} as const;
 
 type LoginResponse = {
   success?: boolean;
@@ -152,6 +163,20 @@ function getAxiosErrorMessage(error: unknown) {
   return "Unable to complete login. Please try again.";
 }
 
+function isMockCredentialMatch(loginValue: string, passwordValue: string): boolean {
+  if (!MOCK_LOGIN_CONFIG.enabled) return false;
+
+  return (
+    loginValue.trim().toLowerCase() === MOCK_LOGIN_CONFIG.email.toLowerCase() &&
+    passwordValue === MOCK_LOGIN_CONFIG.password
+  );
+}
+
+function isMockPendingEmail(emailValue: string): boolean {
+  if (!MOCK_LOGIN_CONFIG.enabled) return false;
+  return emailValue.trim().toLowerCase() === MOCK_LOGIN_CONFIG.email.toLowerCase();
+}
+
 export function useLoginForm() {
   const navigate = useNavigate();
   const { setUser } = useAuth();
@@ -167,6 +192,11 @@ export function useLoginForm() {
   const [otpTarget, setOtpTarget] = useState<string>("");
   const [pendingEmail, setPendingEmail] = useState("");
 
+  const isMockOtpFlow = useMemo(
+    () => isMockPendingEmail(pendingEmail),
+    [pendingEmail]
+  );
+
   const canSubmitCredentials = useMemo(
     () => login.trim().length > 0 && password.length > 0 && !isSending,
     [login, password, isSending]
@@ -181,8 +211,22 @@ export function useLoginForm() {
     e.preventDefault();
     setBanner(null);
 
-    if (!login.trim() || !password) {
+    const normalizedLogin = login.trim();
+
+    if (!normalizedLogin || !password) {
       setBanner({ type: "error", text: "Enter your login and password." });
+      return;
+    }
+
+    if (isMockCredentialMatch(normalizedLogin, password)) {
+      setPendingEmail(MOCK_LOGIN_CONFIG.email);
+      setOtpTarget(MOCK_LOGIN_CONFIG.email);
+      setStep("otp");
+      setOtp("");
+      setBanner({
+        type: "success",
+        text: `Mock OTP generated: ${MOCK_LOGIN_CONFIG.otp}`,
+      });
       return;
     }
 
@@ -190,10 +234,10 @@ export function useLoginForm() {
 
     try {
       const res = await api.post<LoginResponse>("/auth/login", {
-        email: login.trim(),
+        email: normalizedLogin,
         password,
       });
-      const resolvedEmail = extractPendingEmailFromLoginResponse(res.data, login.trim());
+      const resolvedEmail = extractPendingEmailFromLoginResponse(res.data, normalizedLogin);
       if (res.data.success !== true) {
         setBanner({
           type: "error",
@@ -231,6 +275,32 @@ export function useLoginForm() {
       setIsSending(false);
       setBanner({ type: "error", text: "Login session expired. Please sign in again." });
       setStep("credentials");
+      return;
+    }
+
+    if (isMockPendingEmail(pendingEmail)) {
+      if (otp.trim() !== MOCK_LOGIN_CONFIG.otp) {
+        setBanner({
+          type: "error",
+          text: `Invalid mock OTP. Use ${MOCK_LOGIN_CONFIG.otp}.`,
+        });
+        return;
+      }
+
+      setAccessToken(MOCK_ACCESS_TOKEN);
+      setStep("done");
+      setUser({
+        role: "owner",
+        permissions: [APP_PERMISSIONS.FULL_ACCESS],
+        id: MOCK_LOGIN_CONFIG.userId,
+        name: MOCK_LOGIN_CONFIG.name,
+        email: MOCK_LOGIN_CONFIG.email,
+      });
+      setBanner({
+        type: "success",
+        text: "Mock OTP verified. Redirecting to dashboard...",
+      });
+      navigate("/app/dashboard");
       return;
     }
 
@@ -296,7 +366,7 @@ export function useLoginForm() {
       setUser(resolvedUser);
 
       if (resolvedUser.role === "owner") {
-        navigate("/owner");
+        navigate("/app/dashboard");
         return;
       }
 
@@ -328,6 +398,15 @@ export function useLoginForm() {
 
   function onTypeOtp(rawValue: string) {
     setOtp(rawValue.replace(/\D/g, "").slice(0, 6));
+  }
+
+  function fillMockCredentials() {
+    setLogin(MOCK_LOGIN_CONFIG.email);
+    setPassword(MOCK_LOGIN_CONFIG.password);
+    setBanner({
+      type: "success",
+      text: "Mock credentials filled. Click Login & Send OTP.",
+    });
   }
 
   async function resendOtp() {
@@ -372,5 +451,11 @@ export function useLoginForm() {
     resendOtp,
     changeLogin,
     backToLogin,
+    mockLoginEnabled: MOCK_LOGIN_CONFIG.enabled,
+    mockLoginEmail: MOCK_LOGIN_CONFIG.email,
+    mockLoginPassword: MOCK_LOGIN_CONFIG.password,
+    mockOtp: MOCK_LOGIN_CONFIG.otp,
+    isMockOtpFlow,
+    fillMockCredentials,
   };
 }

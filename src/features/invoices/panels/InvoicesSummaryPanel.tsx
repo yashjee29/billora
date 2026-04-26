@@ -1,12 +1,28 @@
 import InvoicesSummaryCard from "../components/InvoicesSummaryCard";
+import { type Invoice } from "../../types/invoices.type";
 
-const InvoicesSummaryPanel = () => {
+interface Props {
+    invoices: Invoice[];
+}
+
+function formatMoneyAED(value: number) {
+    return `AED ${value.toLocaleString("en-AE", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+    })}`;
+}
+
+const InvoicesSummaryPanel = ({ invoices }: Props) => {
+    const totalSales = invoices.reduce((sum, invoice) => sum + invoice.total, 0);
+    const paidCount = invoices.filter((invoice) => invoice.status === "paid").length;
+    const collectionRate = invoices.length > 0 ? (paidCount / invoices.length) * 100 : 0;
+
     return(
         <div className="grid grid-cols-4 gap-6">
-            <InvoicesSummaryCard title="Total Invoices" value={8} highlightColor="text-white" />
-            <InvoicesSummaryCard title="Total Sales" value="AED 100,720" highlightColor="white" />
-            <InvoicesSummaryCard title="Total Profit" value="AED 31,130" highlightColor="text-[#29A356]" />
-            <InvoicesSummaryCard title="Profit Margin" value="30.9%" highlightColor="text-[#3D6EF5]" />
+            <InvoicesSummaryCard title="Total Invoices" value={invoices.length} highlightColor="text-white" />
+            <InvoicesSummaryCard title="Total Sales" value={formatMoneyAED(totalSales)} highlightColor="text-white" />
+            <InvoicesSummaryCard title="Paid Invoices" value={paidCount} highlightColor="text-[#29A356]" />
+            <InvoicesSummaryCard title="Collection Rate" value={`${collectionRate.toFixed(1)}%`} highlightColor="text-[#3D6EF5]" />
         </div>
     )
 }

@@ -4,13 +4,11 @@ import {
   ArrowLeft,
   Barcode,
   Box,
-  // Building2,
   CheckCircle2,
   DollarSign,
   Hash,
   Layers,
   Package,
-  // Percent, 
   RefreshCw,
 } from "lucide-react";
 import SelectInput from "../components/SelectInput";
@@ -56,35 +54,29 @@ export default function AddProductPage() {
     name,
     category,
     status,
-    // salePriceRaw,
     costPriceRaw,
     openingStockRaw,
     reorderLevelRaw,
-    // store,
     unit,
     code,
-    salePrice,
     costPrice,
     openingStock,
     reorderLevel,
-    // grossProfit,
-    marginPct,
-    // markupPct,
     inventoryValue,
     canSave,
     categorySelectOptions,
     statusSelectOptions,
     unitSelectOptions,
-    // storeSelectOptions,
     setName,
     setCategory,
     setStatus,
-    // setSalePriceRaw,
-    setCostPriceRaw,
-    setOpeningStockRaw,
-    setReorderLevelRaw,
-    // setStore,
     setUnit,
+    handleCostPriceChange,
+    handleOpeningStockChange,
+    handleReorderLevelChange,
+    handleCostPriceBlur,
+    handleOpeningStockBlur,
+    handleReorderLevelBlur,
     handleCodeSuffixChange,
     regenerateCode,
     onSave,
@@ -98,7 +90,7 @@ export default function AddProductPage() {
       <div className="flex items-start justify-between gap-6">
         <div>
           <h1 className="text-3xl font-bold text-white">{isEditMode ? "Edit Product" : "Add Product"}</h1>
-          <p className="text-[#878787] font-semibold mt-1">Create a product with pricing, inventory, and a live profitability preview</p>
+          <p className="text-[#878787] font-semibold mt-1">Create a product with category, inventory, and cost details</p>
         </div>
 
         <div className="flex items-center gap-3">
@@ -111,7 +103,7 @@ export default function AddProductPage() {
           </button>
 
           <Link
-            to="/owner/products"
+            to="/app/products"
             className="flex items-center gap-2 bg-[#1F1F1F] hover:bg-[#2A2A2A] border border-white/5 px-4 py-2 rounded-xl text-base transition-all"
           >
             <Package size={18} />
@@ -133,8 +125,22 @@ export default function AddProductPage() {
       </div>
 
       {banner && (
-        <div className="bg-[#141414] border border-white/5 rounded-2xl px-5 py-4">
-          <div className="text-sm text-white/80">{banner.text}</div>
+        <div
+          className={
+            "rounded-2xl px-5 py-4 border " +
+            (banner.type === "success"
+              ? "bg-emerald-500/10 border-emerald-500/20"
+              : "bg-red-500/10 border-red-500/20")
+          }
+        >
+          <div
+            className={
+              "text-sm " +
+              (banner.type === "success" ? "text-emerald-100" : "text-red-200")
+            }
+          >
+            {banner.text}
+          </div>
         </div>
       )}
 
@@ -142,7 +148,7 @@ export default function AddProductPage() {
         <div className="col-span-2 space-y-6">
           <Panel
             title="Product Identity"
-            subtitle="Core details used across invoices, stock, and reporting"
+            subtitle="Core product details used across stock, lookup, and reporting"
             icon={<Box className="text-white/70" size={18} />}
           >
             <div className="grid grid-cols-2 gap-4">
@@ -153,8 +159,16 @@ export default function AddProductPage() {
 
               <div className="space-y-2">
                 <div className={labelBase}>Category</div>
-                <SelectInput value={category} onChange={setCategory} options={categorySelectOptions} className="w-full" placeholder="Select category" />
+                <SelectInput
+                  value={category}
+                  onChange={setCategory}
+                  options={categorySelectOptions}
+                  className="w-full"
+                  placeholder="Select or type category"
+                  allowCreate
+                />
               </div>
+
 
               <div className="space-y-2">
                 <div className={labelBase}>Product Code</div>
@@ -194,7 +208,7 @@ export default function AddProductPage() {
 
           <Panel
             title="Pricing"
-            subtitle="Sale and cost prices drive profit, margin, and inventory valuation"
+            subtitle="Cost price is used for inventory valuation and internal stock tracking"
             icon={<DollarSign className="text-white/70" size={18} />}
           >
             <div className="grid grid-cols-2 gap-4">
@@ -205,26 +219,14 @@ export default function AddProductPage() {
                   <Hash className="absolute left-4 top-1/2 -translate-y-1/2 text-white/40" size={18} />
                   <input
                     value={costPriceRaw}
-                    onChange={(e) => setCostPriceRaw(e.target.value)}
+                    onChange={(e) => handleCostPriceChange(e.target.value)}
+                    onBlur={handleCostPriceBlur}
                     className={inputBase + " pl-11"}
                     inputMode="decimal"
                     placeholder="0"
                   />
                 </div>
               </div>
-{/* 
-              <div className="bg-black/20 border border-white/5 rounded-2xl p-5">
-                <div className="flex items-center justify-between">
-                  <div className="text-sm text-white/60">Margin / Markup</div>
-                  <Percent size={16} className="text-white/40" />
-                </div>
-                <div className="text-sm text-white/80 mt-2">
-                  Margin: <span className="font-semibold">{marginPct.toFixed(1)}%</span>
-                </div>
-                <div className="text-sm text-white/80 mt-1">
-                  Markup: <span className="font-semibold">{markupPct.toFixed(1)}%</span>
-                </div>
-              </div> */}
             </div>
           </Panel>
 
@@ -238,7 +240,8 @@ export default function AddProductPage() {
                 <div className={labelBase}>Opening Stock</div>
                 <input
                   value={openingStockRaw}
-                  onChange={(e) => setOpeningStockRaw(e.target.value)}
+                  onChange={(e) => handleOpeningStockChange(e.target.value)}
+                  onBlur={handleOpeningStockBlur}
                   className={inputBase}
                   inputMode="numeric"
                   placeholder="0"
@@ -249,7 +252,8 @@ export default function AddProductPage() {
                 <div className={labelBase}>Reorder Level</div>
                 <input
                   value={reorderLevelRaw}
-                  onChange={(e) => setReorderLevelRaw(e.target.value)}
+                  onChange={(e) => handleReorderLevelChange(e.target.value)}
+                  onBlur={handleReorderLevelBlur}
                   className={inputBase}
                   inputMode="numeric"
                   placeholder="0"
@@ -261,19 +265,10 @@ export default function AddProductPage() {
                 <SelectInput value={unit} onChange={setUnit} options={unitSelectOptions} className="w-full" placeholder="Select unit" />
               </div>
 
-              {/* <div className="space-y-2 col-span-2">
-                <div className={labelBase}>
-                  <span className="inline-flex items-center gap-2">
-                    <Building2 size={16} className="text-white/40" /> Store
-                  </span>
-                </div>
-                <SelectInput value={store} onChange={setStore} options={storeSelectOptions} className="w-full" placeholder="Select store" />
-              </div> */}
-
               <div className="bg-black/20 border border-white/5 rounded-2xl p-5">
                 <div className="text-sm text-white/60">Inventory Value</div>
                 <div className="text-xl font-bold text-white mt-1">{money(inventoryValue)}</div>
-                <div className="text-xs text-white/40 mt-1">Opening stock × cost price</div>
+                <div className="text-xs text-white/40 mt-1">Opening stock x cost price</div>
               </div>
             </div>
           </Panel>
@@ -283,7 +278,7 @@ export default function AddProductPage() {
           <div className="sticky top-8 space-y-6">
             <div className="bg-[#141414] border border-white/5 rounded-2xl p-5">
               <div className="text-lg font-semibold text-white">Live Preview</div>
-              <div className="text-sm text-white/50 mt-1">Quick snapshot of how this product will appear in lists</div>
+              <div className="text-sm text-white/50 mt-1">Quick snapshot of how this product will appear in product and stock views</div>
 
               <div className="mt-5 bg-black/30 border border-white/5 rounded-2xl p-5">
                 <div className="flex items-start justify-between gap-3">
@@ -302,32 +297,24 @@ export default function AddProductPage() {
                 <div className="mt-4 grid grid-cols-2 gap-3">
                   <div className="bg-[#171717] border border-white/5 rounded-2xl p-4">
                     <div className="text-xs text-white/50">Code</div>
-                      <div className="text-sm text-white font-semibold mt-1 truncate">{codeSuffix ? code : "—"}</div>
-                  </div>
-                  <div className="bg-[#171717] border border-white/5 rounded-2xl p-4">
-                    <div className="text-xs text-white/50">Sale</div>
-                    <div className="text-sm text-white font-semibold mt-1">{money(salePrice)}</div>
+                      <div className="text-sm text-white font-semibold mt-1 truncate">{codeSuffix ? code : "-"}</div>
                   </div>
                   <div className="bg-[#171717] border border-white/5 rounded-2xl p-4">
                     <div className="text-xs text-white/50">Cost</div>
                     <div className="text-sm text-white font-semibold mt-1">{money(costPrice)}</div>
-                  </div>
-                  <div className="bg-[#171717] border border-white/5 rounded-2xl p-4">
-                    <div className="text-xs text-white/50">Margin</div>
-                    <div className="text-sm text-white font-semibold mt-1">{marginPct.toFixed(1)}%</div>
                   </div>
                 </div>
 
                 <div className="mt-4 text-sm text-white/60">
                   Stock: <span className="text-white font-semibold">{openingStock}</span> {unit}
                   {reorderLevel > 0 ? (
-                    <span className="text-white/40"> • Reorder at {reorderLevel}</span>
+                    <span className="text-white/40"> | Reorder at {reorderLevel}</span>
                   ) : null}
                 </div>
               </div>
 
               <div className="mt-5 text-xs text-white/40">
-                UI-only mock. Hook this up to your backend when product endpoints are ready.
+                Selling price is decided per invoice line, not in product master.
               </div>
             </div>
 
@@ -339,12 +326,22 @@ export default function AddProductPage() {
                   <div className={name.trim() ? "text-white" : "text-white/40"}>{name.trim() ? "Yes" : "No"}</div>
                 </div>
                 <div className="flex items-center justify-between">
-                  <div className="text-white/60">Has code</div>
-                  <div className={codeSuffix.trim() ? "text-white" : "text-white/40"}>{codeSuffix.trim() ? "Yes" : "No"}</div>
+                  <div className="text-white/60">Has category</div>
+                  <div className={category.trim() ? "text-white" : "text-white/40"}>
+                    {category.trim() ? "Yes" : "No"}
+                  </div>
                 </div>
                 <div className="flex items-center justify-between">
-                  <div className="text-white/60">Pricing valid</div>
-                  <div className={salePrice >= 0 && costPrice >= 0 ? "text-white" : "text-white/40"}>{salePrice >= 0 && costPrice >= 0 ? "Yes" : "No"}</div>
+                  <div className="text-white/60">Has code</div>
+                  <div className={isEditMode || codeSuffix.trim() ? "text-white" : "text-white/40"}>
+                    {isEditMode || codeSuffix.trim() ? "Yes" : "No"}
+                  </div>
+                </div>
+                <div className="flex items-center justify-between">
+                  <div className="text-white/60">Cost valid</div>
+                  <div className={costPrice >= 0 ? "text-white" : "text-white/40"}>
+                    {costPrice >= 0 ? "Yes" : "No"}
+                  </div>
                 </div>
               </div>
             </div>

@@ -4,7 +4,7 @@ import { type Product } from "../../types/product.type";
 interface ProductsTableProps {
     products: Product[];
     totalProducts: number;
-    deletingProductId: string | null;
+    deletingProductCode: string | null;
     onEditProduct: (product: Product) => void;
     onDeleteProduct: (product: Product) => void;
 }
@@ -12,7 +12,7 @@ interface ProductsTableProps {
 const ProductsTable = ({
     products,
     totalProducts,
-    deletingProductId,
+    deletingProductCode,
     onEditProduct,
     onDeleteProduct,
 }: ProductsTableProps) => {
@@ -20,21 +20,21 @@ const ProductsTable = ({
         <div className="bg-[#141414] border border-white/5 rounded-2xl overflow-hidden">
             
             {/* Header */}
-            <div className="bg-black/40 grid grid-cols-[1.2fr_2fr_1.3fr_1.2fr_1.2fr_1.2fr] px-6 py-4 text-base font-semibold text-white/50 border-b border-white/5">
-                <div>Product Code</div>
-                <div>Product Name</div>
-                <div>Category</div>
-                <div className="text-right">Sale Price</div>
-                <div className="text-right">Cost Price</div>
-                <div className="text-right">Actions</div>
-            </div>
+        <div className="bg-black/40 grid grid-cols-[1.2fr_2fr_1.3fr_1.2fr_1.2fr] px-6 py-4 text-base font-semibold text-white/50 border-b border-white/5">
+            <div>Product Code</div>
+            <div>Product Name</div>
+            <div>Category</div>
+            <div className="text-right">Cost Price</div>
+            <div className="text-right">Actions</div>
+        </div>
+
 
             {/* Rows */}
             {products.map((product) => (
                 <ProductsRow
-                    key={product.id}
+                    key={product.code}
                     product={product}
-                    isDeleting={deletingProductId === product.id}
+                    isDeleting={deletingProductCode === product.code}
                     onEdit={() => onEditProduct(product)}
                     onDelete={() => onDeleteProduct(product)}
                 />

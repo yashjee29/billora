@@ -3,6 +3,7 @@ import POSummaryPanel from "../panels/POSummaryPanel";
 import POFilters from "../panels/POFilters";
 import POTable from "../panels/POTable";
 import { usePurchaseOrders } from "../hooks/usePurchaseOrders";
+import DeletePurchaseOrderModal from "../components/DeletePurchaseOrderModal";
 
 const PurchaseOrdersPage = () => {
     const {
@@ -12,15 +13,21 @@ const PurchaseOrdersPage = () => {
         setSearch,
         statusFilter,
         setStatusFilter,
-        selectedOrder,
-        viewOrder,
-        clearViewedOrder,
+        isLoading,
+        loadError,
+        refetchPurchaseOrders,
+        deletingPONumber,
+        orderToDelete,
+        deleteError,
+        onDeleteOrder,
+        closeDeleteModal,
+        confirmDeleteOrder,
     } = usePurchaseOrders();
 
     return(
         <div className="space-y-6">
             <OrderHeaders />
-            <POSummaryPanel />
+            <POSummaryPanel orders={filteredOrders} />
             <POFilters
                 search={search}
                 onSearchChange={setSearch}
@@ -28,27 +35,52 @@ const PurchaseOrdersPage = () => {
                 onFilterChange={setStatusFilter}
             />
 
-            {selectedOrder ? (
-                <div className="bg-[#141414] border border-white/5 rounded-2xl p-5">
-                    <div className="flex items-center justify-between gap-4">
-                        <div>
-                            <p className="text-sm text-white/50">Viewing Order</p>
-                            <h3 className="text-lg font-semibold text-white mt-1">{selectedOrder.poNumber} - {selectedOrder.supplier}</h3>
-                        </div>
-                        <button onClick={clearViewedOrder} className="px-3 py-1.5 text-sm rounded-lg bg-[#1A1A1A] text-white/70 hover:text-white transition cursor-pointer">Close</button>
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-4 mt-4 text-sm">
-                        <div className="text-white/70">Status: <span className="text-white font-medium capitalize">{selectedOrder.status}</span></div>
-                        <div className="text-white/70">Expected: <span className="text-white font-medium">{selectedOrder.expected}</span></div>
-                        <div className="text-white/70">Items: <span className="text-white font-medium">{selectedOrder.items}</span></div>
-                        <div className="text-white/70">Total: <span className="text-white font-medium">AED {selectedOrder.total.toLocaleString("en-AE")}</span></div>
-                        <div className="col-span-2 text-white/70">Products: <span className="text-white font-medium">{selectedOrder.products.join(" / ")}</span></div>
+            {isLoading ? (
+                <div className="bg-[#141414] border border-white/5 rounded-2xl p-10 text-center text-white/40">
+                    Loading purchase orders...
+                </div>
+            ) : loadError ? (
+                <div className="bg-red-950/30 border border-red-500/20 rounded-2xl px-5 py-4">
+                    <div className="text-sm text-red-200">{loadError}</div>
+                    <button
+                        type="button"
+                        onClick={refetchPurchaseOrders}
+                        className="mt-3 rounded-lg border border-red-400/30 px-4 py-2 text-sm text-red-100 transition hover:bg-red-500/10"
+                    >
+                        Retry
+                    </button>
+                </div>
+            ) : orders.length === 0 ? (
+                <div className="bg-[#141414] border border-white/5 rounded-2xl p-10 text-center">
+                    <div className="text-base font-medium text-white">No purchase orders yet</div>
+                    <div className="mt-2 text-sm text-white/40">
+                        Create your first purchase order to start tracking supplier orders.
                     </div>
                 </div>
-            ) : null}
+            ) : filteredOrders.length === 0 ? (
+                <div className="bg-[#141414] border border-white/5 rounded-2xl p-10 text-center">
+                    <div className="text-base font-medium text-white">No purchase orders match your filters</div>
+                    <div className="mt-2 text-sm text-white/40">
+                        Try changing the search term or status filter.
+                    </div>
+                </div>
+            ) : (
+                <POTable
+                    data={filteredOrders}
+                    totalOrders={orders.length}
+                    deletingPONumber={deletingPONumber}
+                    onDeleteOrder={onDeleteOrder}
+                />
+            )}
 
-            <POTable data={filteredOrders} totalOrders={orders.length} onViewOrder={viewOrder} />
+            <DeletePurchaseOrderModal
+                isOpen={Boolean(orderToDelete)}
+                poNumber={orderToDelete?.poNumber ?? "this purchase order"}
+                isDeleting={Boolean(deletingPONumber)}
+                errorMessage={deleteError}
+                onCancel={closeDeleteModal}
+                onConfirm={confirmDeleteOrder}
+            />
         </div>
     )
 }

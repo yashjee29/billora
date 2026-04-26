@@ -33,9 +33,15 @@ const LowStockPanel = ({items}: Props) => {
 
             {/* Body */}
             <div className="space-y-4 overflow-y-auto pr-2 hide-scrollbar overscroll-contain">
-                {items.map((item, index) => (
-                    <LowStockItem key={index} {...item}/>
-                ))}
+                {items.length === 0 ? (
+                    <div className="rounded-xl border border-white/5 bg-black/20 px-4 py-6 text-center text-sm text-white/40">
+                        No low stock alerts right now.
+                    </div>
+                ) : (
+                    items.map((item, index) => (
+                        <LowStockItem key={index} {...item}/>
+                    ))
+                )}
             </div>
         </div>
     )

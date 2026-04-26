@@ -9,7 +9,7 @@ const ProductsHeader = () => {
                     Products
                 </h1>
                 <p className="text-lg text-[#878787] font-semibold mt-1">
-                    Manage your product catalog
+                    Manage your product master for stock and product-code lookup
                 </p>
             </div>
 
@@ -23,7 +23,7 @@ const ProductsHeader = () => {
                     Import CSV
                 </button>
 
-                <Link to="/owner/products/add" className="flex items-center gap-2 bg-white/90 text-black hover:bg-white/50 px-4 py-2 rounded-xl text-base transition-all">
+                <Link to="/app/products/add" className="flex items-center gap-2 bg-white/90 text-black hover:bg-white/50 px-4 py-2 rounded-xl text-base transition-all">
                     <Plus size={20} />
                     Add Product
                 </Link>

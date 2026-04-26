@@ -114,7 +114,7 @@ export default function AddStorePage() {
                         Back
                     </button>
                     <button
-                        onClick={() => navigate("/owner/settings")}
+                    onClick={() => navigate("/app/settings")}
                         className="flex items-center gap-2 bg-[#1F1F1F] hover:bg-[#2A2A2A] border border-white/5 px-4 py-2 rounded-xl text-sm transition-all"
                     >
                         <Settings size={16} />

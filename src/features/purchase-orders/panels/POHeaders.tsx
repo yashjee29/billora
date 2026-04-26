@@ -14,7 +14,7 @@ const OrderHeaders = () => {
             </div>
 
             <div className="flex items-center gap-3">
-                <Link to="/owner/purchase-orders/create" className="flex items-center gap-2 bg-white/90 text-black hover:bg-white/50 px-4 py-2 rounded-xl text-base transition-all">
+            <Link to="/app/purchase-orders/create" className="flex items-center gap-2 bg-white/90 text-black hover:bg-white/50 px-4 py-2 rounded-xl text-base transition-all">
                     <Plus size={16} />
                     Create Purchase Order
                 </Link>

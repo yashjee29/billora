@@ -1,6 +1,5 @@
 import { AxiosError } from "axios";
-import { useMemo, useState } from "react";
-import { products } from "../../data/mockProductData";
+import { useEffect, useMemo, useState } from "react";
 import type { MovementType } from "../../types/ledger.type";
 import { createStockLedgerEntry } from "../api/stockLedgerApi";
 import { useProductCodeLookup } from "../../products/hooks/useProductCodeLookup";
@@ -91,7 +90,7 @@ export function useAddStockLedgerEntry() {
   const [lines, setLines] = useState<LineItem[]>([
     {
       id: createId(),
-      productCode: products[0]?.code ?? "",
+      productCode: "",
       quantityRaw: "1",
     },
   ]);
@@ -103,6 +102,10 @@ export function useAddStockLedgerEntry() {
   const [reference, setReference] = useState(() => createReferenceFor("stock_in"));
   const [note, setNote] = useState("");
 
+  const [resolvedLines, setResolvedLines] = useState<
+    Array<LineItem & { product: Awaited<ReturnType<typeof findProductByCode>>; qtyAbs: number }>
+  >([]);
+
   function updateLine(id: string, patch: Partial<LineItem>) {
     setLines((prev) => prev.map((line) => (line.id === id ? { ...line, ...patch } : line)));
   }
@@ -112,7 +115,7 @@ export function useAddStockLedgerEntry() {
       ...prev,
       {
         id: createId(),
-        productCode: products[0]?.code ?? "",
+        productCode: "",
         quantityRaw: "1",
       },
     ]);
@@ -126,14 +129,6 @@ export function useAddStockLedgerEntry() {
     const productCode = formatProductCode(rawSuffix);
     updateLine(id, { productCode });
   }
-
-  const resolvedLines = useMemo(() => {
-    return lines.map((line) => {
-      const qtyAbs = clampInt(Number(line.quantityRaw), 0, 1_000_000);
-      const product = findProductByCode(line.productCode);
-      return { ...line, qtyAbs, product };
-    });
-  }, [lines, findProductByCode]);
 
   const validLineCount = useMemo(
     () => resolvedLines.filter((line) => line.product && line.qtyAbs > 0).length,
@@ -159,7 +154,7 @@ export function useAddStockLedgerEntry() {
           qty: signedQty,
           ref: reference,
           type: movementType,
-          label: `${line.product!.code} — ${line.product!.name}`,
+          label: `${line.product!.productCode} - ${line.product!.name}`,
         });
       }
       return out;
@@ -173,14 +168,14 @@ export function useAddStockLedgerEntry() {
         qty: -line.qtyAbs,
         ref: `${reference} (out)`,
         type: "transfer",
-        label: `${line.product!.code} — ${line.product!.name}`,
+        label: `${line.product!.productCode} - ${line.product!.name}`,
       });
       out.push({
         store: storeLabel(toStore),
         qty: line.qtyAbs,
         ref: `${reference} (in)`,
         type: "transfer",
-        label: `${line.product!.code} — ${line.product!.name}`,
+        label: `${line.product!.productCode} - ${line.product!.name}`,
       });
     }
 
@@ -230,6 +225,38 @@ export function useAddStockLedgerEntry() {
       setIsSaving(false);
     }
   }
+
+  useEffect(() => {
+    let active = true;
+
+    async function resolveLines() {
+      const next = await Promise.all(
+        lines.map(async (line) => {
+          const fullCode = formatProductCode(line.productCode);
+          const product = fullCode ? await findProductByCode(fullCode) : null;
+
+          return {
+            ...line,
+            product,
+            qtyAbs: Math.abs(clampInt(Number(line.quantityRaw), 0, 1_000_000)),
+          };
+        })
+      );
+
+      if (!active) {
+        return;
+      }
+
+      setResolvedLines(next);
+    }
+
+    void resolveLines();
+
+    return () => {
+      active = false;
+    };
+  }, [lines, findProductByCode, formatProductCode]);
+
 
   function onMovementChange(next: MovementType) {
     setMovementType(next);

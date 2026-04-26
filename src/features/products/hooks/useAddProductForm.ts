@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
 import { AxiosError } from "axios";
-import { products } from "../../data/mockProductData";
 import api from "@/api/axios";
 import { type Product } from "../../types/product.type";
 
@@ -17,7 +16,6 @@ type ProductsApiItem = {
   productCode: string;
   name: string;
   category: string;
-  salePrice: number;
   costPrice: number;
   openingStock: number;
   reorderLevel: number;
@@ -25,9 +23,7 @@ type ProductsApiItem = {
   status: "ACTIVE" | "INACTIVE";
 };
 
-type ProductsApiPage = {
-  content: ProductsApiItem[];
-};
+type ProductApiResponse = ProductsApiItem;
 
 function toProduct(item: ProductsApiItem): Product {
   return {
@@ -35,7 +31,6 @@ function toProduct(item: ProductsApiItem): Product {
     code: item.productCode,
     name: item.name,
     category: item.category,
-    salePrice: item.salePrice,
     costPrice: item.costPrice,
     openingStock: item.openingStock,
     reorderLevel: item.reorderLevel,
@@ -58,8 +53,9 @@ function getAxiosErrorMessage(error: unknown) {
     const data = error.response?.data;
 
     if (data && typeof data === "object") {
-      const maybeMessage = (data as { message?: unknown; error?: unknown }).message
-        ?? (data as { message?: unknown; error?: unknown }).error;
+      const maybeMessage =
+        (data as { message?: unknown; error?: unknown }).message ??
+        (data as { message?: unknown; error?: unknown }).error;
 
       if (typeof maybeMessage === "string" && maybeMessage.trim()) {
         return maybeMessage;
@@ -89,16 +85,42 @@ function toApiStatus(value: Status): Product["status"] {
   return value === "inactive" ? "INACTIVE" : "ACTIVE";
 }
 
-export function useAddProductForm({ productId, initialProduct }: UseAddProductFormOptions = {}) {
+export function useAddProductForm({
+  productId,
+  initialProduct,
+}: UseAddProductFormOptions = {}) {
   const isEditMode = Boolean(productId);
 
+  const [banner, setBanner] = useState<Banner>(null);
+  const [isSaving, setIsSaving] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+
+  const [codeSuffix, setCodeSuffix] = useState(generateProductCode());
+  const [name, setName] = useState("");
+  const [category, setCategory] = useState("");
+  const [status, setStatus] = useState<Status>("active");
+
+  const [costPriceRaw, setCostPriceRaw] = useState("");
+  const [openingStockRaw, setOpeningStockRaw] = useState("");
+  const [reorderLevelRaw, setReorderLevelRaw] = useState("");
+  const [unit, setUnit] = useState("pcs");
+
+  const code = `C/${codeSuffix}`;
+
   const categoryOptions = useMemo(() => {
-    const categories = Array.from(new Set(products.map((product) => product.category))).sort();
-    return categories.length ? categories : ["Uncategorized"];
-  }, []);
+    if (!category.trim()) {
+      return [];
+    }
+
+    return [category.trim()];
+  }, [category]);
 
   const categorySelectOptions = useMemo<SelectOption[]>(
-    () => categoryOptions.map((categoryOption) => ({ label: categoryOption, value: categoryOption })),
+    () =>
+      categoryOptions.map((categoryOption) => ({
+        label: categoryOption,
+        value: categoryOption,
+      })),
     [categoryOptions]
   );
 
@@ -120,51 +142,63 @@ export function useAddProductForm({ productId, initialProduct }: UseAddProductFo
     []
   );
 
-  const storeSelectOptions = useMemo<SelectOption[]>(
-    () => [
-      { label: "Dubai Main", value: "dubai_main" },
-      { label: "Abu Dhabi", value: "abu_dhabi" },
-      { label: "Sharjah", value: "sharjah" },
-    ],
-    []
-  );
-
-  const [banner, setBanner] = useState<Banner>(null);
-  const [isSaving, setIsSaving] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
-
-  const [codeSuffix, setCodeSuffix] = useState(generateProductCode());
-  const [name, setName] = useState("");
-  const [category, setCategory] = useState(categoryOptions[0] ?? "Uncategorized");
-  const [status, setStatus] = useState<Status>("active");
-
-  const [salePriceRaw, setSalePriceRaw] = useState("0");
-  const [costPriceRaw, setCostPriceRaw] = useState("0");
-  const [openingStockRaw, setOpeningStockRaw] = useState("0");
-  const [reorderLevelRaw, setReorderLevelRaw] = useState("0");
-  const [store, setStore] = useState("dubai_main");
-  const [unit, setUnit] = useState("pcs");
-
-  const code = `C/${codeSuffix}`;
-
   function handleCodeSuffixChange(rawValue: string) {
     const digitsOnly = rawValue.replace(/\D/g, "");
     setCodeSuffix(digitsOnly);
+  }
+
+  function handleDecimalInputChange(rawValue: string, setter: (value: string) => void) {
+    const normalized = rawValue.replace(/[^\d.]/g, "");
+
+    if (!normalized) {
+      setter("");
+      return;
+    }
+
+    if (normalized === "0") {
+      setter("0");
+      return;
+    }
+
+    if (normalized.startsWith("0") && !normalized.startsWith("0.")) {
+      setter(normalized.replace(/^0+/, "") || "0");
+      return;
+    }
+
+    setter(normalized);
+  }
+
+  function handleIntegerInputChange(rawValue: string, setter: (value: string) => void) {
+    const digitsOnly = rawValue.replace(/\D/g, "");
+
+    if (!digitsOnly) {
+      setter("");
+      return;
+    }
+
+    if (digitsOnly === "0") {
+      setter("0");
+      return;
+    }
+
+    setter(digitsOnly.replace(/^0+/, "") || "0");
+  }
+
+  function normalizeDecimalOnBlur(setter: (value: string) => void, value: string) {
+    setter(value.trim() ? value : "0");
+  }
+
+  function normalizeIntegerOnBlur(setter: (value: string) => void, value: string) {
+    setter(value.trim() ? value : "0");
   }
 
   function regenerateCode() {
     setCodeSuffix(generateProductCode());
   }
 
-  const salePrice = numberOr(salePriceRaw, 0);
   const costPrice = numberOr(costPriceRaw, 0);
   const openingStock = Math.max(0, Math.floor(numberOr(openingStockRaw, 0)));
   const reorderLevel = Math.max(0, Math.floor(numberOr(reorderLevelRaw, 0)));
-
-  const grossProfit = salePrice - costPrice;
-  const marginPct = salePrice > 0 ? (grossProfit / salePrice) * 100 : 0;
-  const markupPct = costPrice > 0 ? (grossProfit / costPrice) * 100 : 0;
-
   const inventoryValue = openingStock * costPrice;
 
   useEffect(() => {
@@ -177,7 +211,6 @@ export function useAddProductForm({ productId, initialProduct }: UseAddProductFo
       setName(initialProduct.name);
       setCategory(initialProduct.category);
       setStatus(toStatus(initialProduct.status));
-      setSalePriceRaw(String(initialProduct.salePrice));
       setCostPriceRaw(String(initialProduct.costPrice));
       setOpeningStockRaw(String(initialProduct.openingStock));
       setReorderLevelRaw(String(initialProduct.reorderLevel));
@@ -188,25 +221,16 @@ export function useAddProductForm({ productId, initialProduct }: UseAddProductFo
     let mounted = true;
     setIsLoading(true);
 
-    api.get<ProductsApiPage>("/products", {
-      params: { page: 0, size: 200 },
-    })
+    api.get<ProductApiResponse>(`/products/${productId}`)
       .then((response) => {
         if (!mounted) return;
 
-        const items = Array.isArray(response.data?.content) ? response.data.content.map(toProduct) : [];
-        const existing = items.find((item) => item.id === productId);
-
-        if (!existing) {
-          setBanner({ type: "error", text: "Product not found." });
-          return;
-        }
+        const existing = toProduct(response.data);
 
         setCodeSuffix(existing.code.replace(/^C\//i, ""));
         setName(existing.name);
         setCategory(existing.category);
         setStatus(toStatus(existing.status));
-        setSalePriceRaw(String(existing.salePrice));
         setCostPriceRaw(String(existing.costPrice));
         setOpeningStockRaw(String(existing.openingStock));
         setReorderLevelRaw(String(existing.reorderLevel));
@@ -229,16 +253,20 @@ export function useAddProductForm({ productId, initialProduct }: UseAddProductFo
   const canSave = useMemo(() => {
     if (isSaving || isLoading) return false;
     if (!name.trim()) return false;
+    if (!category.trim()) return false;
     if (!isEditMode && !codeSuffix.trim()) return false;
-    if (salePrice < 0 || costPrice < 0) return false;
+    if (costPrice < 0) return false;
     return true;
-  }, [isSaving, isLoading, name, codeSuffix, salePrice, costPrice, isEditMode]);
+  }, [isSaving, isLoading, name, category, codeSuffix, costPrice, isEditMode]);
 
   async function onSave() {
     setBanner(null);
 
     if (!canSave) {
-      setBanner({ type: "error", text: "Fill in product name and code digits before saving." });
+      setBanner({
+        type: "error",
+        text: "Fill in product name, category, and code digits before saving.",
+      });
       return;
     }
 
@@ -248,8 +276,7 @@ export function useAddProductForm({ productId, initialProduct }: UseAddProductFo
       if (isEditMode && productId) {
         await api.put(`/products/${productId}`, {
           name: name.trim(),
-          category,
-          salePrice,
+          category: category.trim(),
           costPrice,
           reorderLevel,
           unit,
@@ -261,12 +288,12 @@ export function useAddProductForm({ productId, initialProduct }: UseAddProductFo
         await api.post("/products", {
           productCode: code,
           name: name.trim(),
-          category,
-          salePrice,
+          category: category.trim(),
           costPrice,
           openingStock,
           reorderLevel,
           unit,
+          status: toApiStatus(status),
         });
 
         setBanner({ type: "success", text: "Product created successfully." });
@@ -287,38 +314,31 @@ export function useAddProductForm({ productId, initialProduct }: UseAddProductFo
     name,
     category,
     status,
-    salePriceRaw,
     costPriceRaw,
     openingStockRaw,
     reorderLevelRaw,
-    store,
     unit,
     code,
-    salePrice,
     costPrice,
     openingStock,
     reorderLevel,
-    grossProfit,
-    marginPct,
-    markupPct,
     inventoryValue,
     canSave,
     categorySelectOptions,
     statusSelectOptions,
     unitSelectOptions,
-    storeSelectOptions,
     setName,
     setCategory,
     setStatus,
-    setSalePriceRaw,
-    setCostPriceRaw,
-    setOpeningStockRaw,
-    setReorderLevelRaw,
-    setStore,
     setUnit,
+    handleCostPriceChange: (value: string) => handleDecimalInputChange(value, setCostPriceRaw),
+    handleOpeningStockChange: (value: string) => handleIntegerInputChange(value, setOpeningStockRaw),
+    handleReorderLevelChange: (value: string) => handleIntegerInputChange(value, setReorderLevelRaw),
+    handleCostPriceBlur: () => normalizeDecimalOnBlur(setCostPriceRaw, costPriceRaw),
+    handleOpeningStockBlur: () => normalizeIntegerOnBlur(setOpeningStockRaw, openingStockRaw),
+    handleReorderLevelBlur: () => normalizeIntegerOnBlur(setReorderLevelRaw, reorderLevelRaw),
     handleCodeSuffixChange,
     regenerateCode,
     onSave,
   };
 }
-

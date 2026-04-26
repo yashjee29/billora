@@ -11,7 +11,7 @@ interface ProductsRowProps {
 
 const ProductsRow = ({ product, isDeleting, onEdit, onDelete }: ProductsRowProps) => {
     return(
-        <div className="grid grid-cols-[1.2fr_2fr_1.3fr_1.2fr_1.2fr_1.2fr] px-6 py-5 text-base items-center border-b border-white/5 hover:bg-[#1A1A1A] transition-all duration-200">
+        <div className="grid grid-cols-[1.2fr_2fr_1.3fr_1.2fr_1.2fr] px-6 py-5 text-base items-center border-b border-white/5 hover:bg-[#1A1A1A] transition-all duration-200">
             <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-xl bg-black flex items-center justify-center">
                     <Box size={20} className="text-white/60" />
@@ -28,10 +28,6 @@ const ProductsRow = ({ product, isDeleting, onEdit, onDelete }: ProductsRowProps
             </div>
 
             <div className="font-semibold text-white text-right">
-                {product.salePrice.toLocaleString()} AED
-            </div>
-
-            <div className="text-[#878787] font-medium text-right">
                 {product.costPrice.toLocaleString()} AED
             </div>
 

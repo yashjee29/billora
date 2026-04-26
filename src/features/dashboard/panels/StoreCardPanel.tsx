@@ -24,15 +24,21 @@ const StoreCardPanel = ({stores}: Props) => {
             </div>
 
             <div className=" flex-1 overflow-y-auto space-y-4 hide-scrollbar overscroll-contain">
-                {stores.map((store, index) => (
-                    <StoreCardItem
-                        key={index}
-                        name={store.name}
-                        sales={store.sales}
-                        orders={store.orders}
-                        growth={store.growth}
+                {stores.length === 0 ? (
+                    <div className="rounded-xl border border-white/5 bg-black/20 px-4 py-6 text-center text-sm text-white/40">
+                        No store performance data is available yet.
+                    </div>
+                ) : (
+                    stores.map((store, index) => (
+                        <StoreCardItem
+                            key={index}
+                            name={store.name}
+                            sales={store.sales}
+                            orders={store.orders}
+                            growth={store.growth}
                         />
-                ))}
+                    ))
+                )}
             </div>
         </div>
     )

@@ -1,12 +1,14 @@
+import { useNavigate } from "react-router-dom";
+import { Save } from "lucide-react";
 import SettingsHeader from "../panels/SettingsHeader";
 import CompanyDetailsPanel from "../panels/CompanyDetailsPanel";
 import InvoiceConfigPanel from "../panels/InvoiceConfigPanel";
 import StoreManagementPanel from "../panels/StoreManagementPanel";
 import BackupSettingsPanel from "../panels/BackupSettingsPanel";
-import { Save } from "lucide-react";
 import { useSettings } from "../hooks/useSettings";
 
 export default function SettingsPage() {
+  const navigate = useNavigate();
   const {
     countries,
     companyName,
@@ -15,7 +17,10 @@ export default function SettingsPage() {
     setPhoneNumber,
     address,
     setAddress,
+    logoUrl,
     handleLogoSelect,
+    removeLogo,
+    isRemovingLogo,
     currency,
     setCurrency,
     productCodePrefix,
@@ -27,8 +32,9 @@ export default function SettingsPage() {
     vatNumber,
     setVatNumber,
     stores,
+    storesLoading,
+    storesError,
     addStore,
-    editStore,
     autoBackupEnabled,
     setAutoBackupEnabled,
     backupFrequency,
@@ -38,55 +44,100 @@ export default function SettingsPage() {
     backupFrequencyOptions,
     retentionOptions,
     saveAllChanges,
+    backupNow,
+    downloadBackup,
+    lastBackupLabel,
+    isLoading,
+    isSaving,
+    banner,
   } = useSettings();
 
   return (
     <div className="space-y-8">
-
       <SettingsHeader />
 
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-8">
-        <CompanyDetailsPanel
-          companyName={companyName}
-          onCompanyNameChange={setCompanyName}
-          phoneNumber={phoneNumber}
-          onPhoneNumberChange={setPhoneNumber}
-          address={address}
-          onAddressChange={setAddress}
-          onLogoSelect={handleLogoSelect}
-        />
-        <InvoiceConfigPanel
-          countries={countries}
-          currency={currency}
-          onCurrencyChange={setCurrency}
-          productCodePrefix={productCodePrefix}
-          onProductCodePrefixChange={setProductCodePrefix}
-          invoiceFormat={invoiceFormat}
-          onInvoiceFormatChange={setInvoiceFormat}
-          purchaseOrderFormat={purchaseOrderFormat}
-          onPurchaseOrderFormatChange={setPurchaseOrderFormat}
-          vatNumber={vatNumber}
-          onVatNumberChange={setVatNumber}
-        />
-        <StoreManagementPanel stores={stores} onAddStore={addStore} onEditStore={editStore} />
-        <BackupSettingsPanel
-          autoBackupEnabled={autoBackupEnabled}
-          onAutoBackupChange={setAutoBackupEnabled}
-          backupFrequency={backupFrequency}
-          onBackupFrequencyChange={setBackupFrequency}
-          retentionPeriod={retentionPeriod}
-          onRetentionPeriodChange={setRetentionPeriod}
-          backupFrequencyOptions={backupFrequencyOptions}
-          retentionOptions={retentionOptions}
-        />
-      </div>
+      {banner ? (
+        <div
+          className={
+            "rounded-2xl px-5 py-4 border text-sm " +
+            (banner.type === "success"
+              ? "bg-emerald-500/10 border-emerald-500/20 text-emerald-100"
+              : "bg-red-500/10 border-red-500/20 text-red-200")
+          }
+        >
+          {banner.text}
+        </div>
+      ) : null}
 
-      <div className="flex justify-end">
-        <button onClick={saveAllChanges} className="bg-white/90 hover:bg-white/50 text-black transition px-6 py-3 rounded-xl font-medium flex items-center gap-2">
-          <Save size={18} />
-          Save All Changes
-        </button>
-      </div>
+      {isLoading ? (
+        <div className="rounded-2xl border border-white/5 bg-[#141414] px-6 py-10 text-center text-sm text-white/50">
+          Loading settings...
+        </div>
+      ) : (
+        <>
+          <div className="grid grid-cols-1 xl:grid-cols-2 gap-8">
+            <CompanyDetailsPanel
+              companyName={companyName}
+              onCompanyNameChange={setCompanyName}
+              phoneNumber={phoneNumber}
+              onPhoneNumberChange={setPhoneNumber}
+              address={address}
+              onAddressChange={setAddress}
+              logoUrl={logoUrl}
+              onLogoSelect={handleLogoSelect}
+              onLogoRemove={removeLogo}
+              isRemovingLogo={isRemovingLogo}
+            />
+            <InvoiceConfigPanel
+              countries={countries}
+              currency={currency}
+              onCurrencyChange={setCurrency}
+              productCodePrefix={productCodePrefix}
+              onProductCodePrefixChange={setProductCodePrefix}
+              invoiceFormat={invoiceFormat}
+              onInvoiceFormatChange={setInvoiceFormat}
+              purchaseOrderFormat={purchaseOrderFormat}
+              onPurchaseOrderFormatChange={setPurchaseOrderFormat}
+              vatNumber={vatNumber}
+              onVatNumberChange={setVatNumber}
+            />
+            <StoreManagementPanel
+              stores={stores}
+              isLoading={storesLoading}
+              error={storesError}
+              onAddStore={addStore}
+              onEditStore={(storeId) => navigate(`/app/settings/edit-store/${storeId}`)}
+            />
+            <BackupSettingsPanel
+              autoBackupEnabled={autoBackupEnabled}
+              onAutoBackupChange={setAutoBackupEnabled}
+              backupFrequency={backupFrequency}
+              onBackupFrequencyChange={setBackupFrequency}
+              retentionPeriod={retentionPeriod}
+              onRetentionPeriodChange={setRetentionPeriod}
+              backupFrequencyOptions={backupFrequencyOptions}
+              retentionOptions={retentionOptions}
+              onDownloadBackup={downloadBackup}
+              onBackupNow={backupNow}
+              lastBackupLabel={lastBackupLabel}
+            />
+          </div>
+
+          <div className="flex justify-end">
+            <button
+              onClick={saveAllChanges}
+              disabled={isSaving}
+              className={
+                "bg-white/90 hover:bg-white/50 text-black transition px-6 py-3 rounded-xl font-medium flex items-center gap-2 " +
+                (isSaving ? "opacity-70 cursor-not-allowed" : "")
+              }
+            >
+              <Save size={18} />
+              {isSaving ? "Saving..." : "Save All Changes"}
+            </button>
+          </div>
+        </>
+      )}
     </div>
   );
 }

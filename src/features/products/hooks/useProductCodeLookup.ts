@@ -1,7 +1,22 @@
-import { useCallback, useMemo } from "react";
-import { products as mockProducts } from "../../data/mockProductData";
+import { useCallback } from "react";
+import api from "@/api/axios";
 
 const codePrefix = "C/";
+
+export type ProductLookupItem = {
+  id: string;
+  productCode: string;
+  name: string;
+  category: string;
+  costPrice: number;
+  openingStock: number;
+  reorderLevel: number;
+  unit: string;
+  status: "ACTIVE" | "INACTIVE";
+};
+
+const productLookupCache = new Map<string, ProductLookupItem | null>();
+const inFlightProductLookups = new Map<string, Promise<ProductLookupItem | null>>();
 
 function normalizeCodeSuffix(rawValue: string) {
   return rawValue.toUpperCase().replace(/[^A-Z0-9-]/g, "");
@@ -18,25 +33,57 @@ function getCodeSuffix(fullCode: string) {
   return fullCode;
 }
 
+function isFullProductCode(value: string) {
+  return value.trim().toUpperCase().startsWith(codePrefix);
+}
+
+// Shared product-code lookup used by invoice, purchase-order, and stock-ledger flows.
 export function useProductCodeLookup() {
-  const productsByCode = useMemo(() => {
-    const map = new Map<string, (typeof mockProducts)[number]>();
-    for (const product of mockProducts) {
-      map.set(product.code.toUpperCase(), product);
+  const findProductByCode = useCallback(async (code: string) => {
+    const normalizedCode = code.trim().toUpperCase();
+    if (!normalizedCode) return null;
+
+    if (productLookupCache.has(normalizedCode)) {
+      return productLookupCache.get(normalizedCode) ?? null;
     }
-    return map;
+
+    const existingRequest = inFlightProductLookups.get(normalizedCode);
+    if (existingRequest) {
+      return existingRequest;
+    }
+
+    const request = api
+      .get("/products", {
+        params: {
+          page: 0,
+          size: 100,
+          q: normalizedCode,
+        },
+      })
+      .then((response) => {
+        const content = Array.isArray(response.data?.content) ? response.data.content : [];
+        const matched =
+          content.find(
+            (item: ProductLookupItem) => item.productCode.toUpperCase() === normalizedCode,
+          ) ?? null;
+
+        productLookupCache.set(normalizedCode, matched);
+        return matched;
+      })
+      .catch(() => {
+        productLookupCache.set(normalizedCode, null);
+        return null;
+      })
+      .finally(() => {
+        inFlightProductLookups.delete(normalizedCode);
+      });
+
+    inFlightProductLookups.set(normalizedCode, request);
+    return request;
   }, []);
 
-  const findProductByCode = useCallback(
-    (code: string) => {
-      if (!code) return null;
-      return productsByCode.get(code.toUpperCase()) ?? null;
-    },
-    [productsByCode]
-  );
-
   const findProductBySuffix = useCallback(
-    (suffix: string) => {
+    async (suffix: string) => {
       const code = formatProductCode(suffix);
       if (!code) return null;
       return findProductByCode(code);
@@ -47,6 +94,7 @@ export function useProductCodeLookup() {
   return {
     codePrefix,
     normalizeCodeSuffix,
+    isFullProductCode,
     formatProductCode,
     getCodeSuffix,
     findProductByCode,

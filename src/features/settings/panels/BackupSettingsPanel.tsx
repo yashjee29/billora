@@ -2,6 +2,7 @@ import { Database } from "lucide-react";
 import SettingsCard from "../components/SettingsCard";
 import SettingsToggle from "../components/SettingsToggle";
 import SettingsSelect from "../components/SettingsSelect";
+
 interface Option {
   label: string;
   value: string;
@@ -16,6 +17,9 @@ interface BackupSettingsPanelProps {
   onRetentionPeriodChange: (value: string) => void;
   backupFrequencyOptions: Option[];
   retentionOptions: Option[];
+  onDownloadBackup: () => void;
+  onBackupNow: () => void;
+  lastBackupLabel: string;
 }
 
 export default function BackupSettingsPanel({
@@ -27,8 +31,10 @@ export default function BackupSettingsPanel({
   onRetentionPeriodChange,
   backupFrequencyOptions,
   retentionOptions,
+  onDownloadBackup,
+  onBackupNow,
+  lastBackupLabel,
 }: BackupSettingsPanelProps) {
-
   return (
     <SettingsCard
       title="Backup Settings"
@@ -62,16 +68,22 @@ export default function BackupSettingsPanel({
       </div>
 
       <div className="flex gap-4">
-        <button className="flex-1 bg-white/5 py-3 rounded-xl hover:bg-white/10">
+        <button
+          onClick={onDownloadBackup}
+          className="flex-1 bg-white/5 py-3 rounded-xl hover:bg-white/10"
+        >
           Download Backup
         </button>
-        <button className="cursor-pointer flex-1 bg-white/90 text-black hover:bg-white/50 transition-all duration-200 py-3 rounded-xl">
+        <button
+          onClick={onBackupNow}
+          className="cursor-pointer flex-1 bg-white/90 text-black hover:bg-white/50 transition-all duration-200 py-3 rounded-xl"
+        >
           Backup Now
         </button>
       </div>
 
       <div className="bg-green-500/10 text-green-400 text-sm px-4 py-3 rounded-xl">
-        Last backup: Today at 02:00 AM • 245 MB
+        {lastBackupLabel}
       </div>
     </SettingsCard>
   );

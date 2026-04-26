@@ -3,11 +3,17 @@ import PORow from "./PORow";
 
 interface Props {
   data: PurchaseOrder[];
-    totalOrders: number;
-    onViewOrder: (orderId: string) => void;
+  totalOrders: number;
+  deletingPONumber: string | null;
+  onDeleteOrder: (order: PurchaseOrder) => void;
 }
 
-export default function POTable({ data, totalOrders, onViewOrder }: Props) {
+export default function POTable({
+  data,
+  totalOrders,
+  deletingPONumber,
+  onDeleteOrder,
+}: Props) {
     return (
         <div className="bg-[#141414] border border-white/5 rounded-2xl overflow-hidden">
 
@@ -32,7 +38,12 @@ export default function POTable({ data, totalOrders, onViewOrder }: Props) {
             </div>
 
             {data.map((order) => (
-                <PORow key={order.id} order={order} onViewOrder={onViewOrder} />
+                <PORow
+                  key={order.id}
+                  order={order}
+                  isDeleting={deletingPONumber === order.poNumber}
+                  onDeleteOrder={() => onDeleteOrder(order)}
+                />
             ))}
 
             <div className="border-t border-white/5 px-5 py-4 flex items-center justify-between">

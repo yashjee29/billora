@@ -1,4 +1,5 @@
 import axios from "axios";
+import { attachDemoMockAdapter } from "./demoMockApi";
 
 const api = axios.create({
 	baseURL: "http://localhost:8080/api/v1",
@@ -7,6 +8,8 @@ const api = axios.create({
 		"Content-Type": "application/json",
 	},
 });
+
+attachDemoMockAdapter(api);
 
 export default api;
 

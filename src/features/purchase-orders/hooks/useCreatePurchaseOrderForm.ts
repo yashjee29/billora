@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
-import { products } from "../../data/mockProductData";
+import { AxiosError } from "axios";
+import api from "@/api/axios";
 import { useProductCodeLookup } from "../../products/hooks/useProductCodeLookup";
 
 type Banner = null | { type: "success" | "error"; text: string };
@@ -9,6 +10,7 @@ type POStatus = "draft" | "pending" | "received";
 type LineItem = {
   id: string;
   productCode: string;
+  productName: string;
   quantity: number;
   unitCost: number;
 };
@@ -28,8 +30,26 @@ function generatePONumber() {
   return `PO-${year}-${seq}`;
 }
 
-function findProduct(code: string) {
-  return products.find((p) => p.code === code) ?? null;
+function getAxiosErrorMessage(error: unknown) {
+  if (error instanceof AxiosError) {
+    const data = error.response?.data;
+
+    if (data && typeof data === "object") {
+      const maybeMessage =
+        (data as { message?: unknown; error?: unknown }).message ??
+        (data as { message?: unknown; error?: unknown }).error;
+
+      if (typeof maybeMessage === "string" && maybeMessage.trim()) {
+        return maybeMessage;
+      }
+    }
+
+    if (error.response?.status) {
+      return `Purchase order request failed with status ${error.response.status}.`;
+    }
+  }
+
+  return "Unable to save purchase order. Please try again.";
 }
 
 export function useCreatePurchaseOrderForm() {
@@ -71,24 +91,26 @@ export function useCreatePurchaseOrderForm() {
   const [lines, setLines] = useState<LineItem[]>([
     {
       id: createId(),
-      productCode: products[0]?.code ?? "",
+      productCode: "",
+      productName: "",
       quantity: 1,
-      unitCost: products[0]?.costPrice ?? 0,
+      unitCost: 0,
     },
   ]);
 
   function addLine() {
-    const product = products[0];
     setLines((prev) => [
       ...prev,
       {
         id: createId(),
-        productCode: product?.code ?? "",
+        productCode: "",
+        productName: "",
         quantity: 1,
-        unitCost: product?.costPrice ?? 0,
+        unitCost: 0,
       },
     ]);
   }
+
 
   function removeLine(id: string) {
     setLines((prev) => (prev.length <= 1 ? prev : prev.filter((line) => line.id !== id)));
@@ -98,17 +120,28 @@ export function useCreatePurchaseOrderForm() {
     setLines((prev) => prev.map((line) => (line.id === id ? { ...line, ...patch } : line)));
   }
 
-  function typeLineProductCodeSuffix(id: string, rawSuffix: string) {
+  async function typeProductCodeSuffix(id: string, rawSuffix: string) {
     const productCode = formatProductCode(rawSuffix);
-    const product = findProductByCode(productCode);
 
-    if (!productCode || !product) {
-      updateLine(id, { productCode, unitCost: 0 });
+    updateLine(id, { productCode, productName: "" });
+
+    if (!productCode) {
       return;
     }
 
-    updateLine(id, { productCode, unitCost: product.costPrice });
+    const product = await findProductByCode(productCode);
+
+    if (!product) {
+      return;
+    }
+
+    updateLine(id, {
+      productCode: product.productCode,
+      productName: product.name,
+      unitCost: product.costPrice,
+    });
   }
+
 
   function regeneratePONumber() {
     setPoNumber(generatePONumber());
@@ -116,11 +149,18 @@ export function useCreatePurchaseOrderForm() {
 
   const computed = useMemo(() => {
     const resolved = lines.map((line) => {
-      const product = findProduct(line.productCode);
       const qty = clampNumber(line.quantity, 0, 1_000_000);
       const unitCost = clampNumber(line.unitCost, 0, 1_000_000_000);
+      const hasProductCode = line.productCode.trim().length > 0 && line.productName.trim().length > 0;
       const lineTotal = qty * unitCost;
-      return { ...line, qty, unitCost, lineTotal, product };
+
+      return {
+        ...line,
+        qty,
+        unitCost,
+        lineTotal,
+        hasProductCode,
+      };
     });
 
     const itemsCount = resolved.reduce((acc, line) => acc + line.qty, 0);
@@ -129,10 +169,11 @@ export function useCreatePurchaseOrderForm() {
     const shipping = clampNumber(shippingFee, 0, 1_000_000_000);
     const total = subtotal + vat + shipping;
 
-    const validLines = resolved.filter((line) => line.product && line.qty > 0);
+    const validLines = resolved.filter((line) => line.hasProductCode && line.qty > 0);
 
     return { resolved, itemsCount, subtotal, vat, shipping, total, validLineCount: validLines.length };
   }, [lines, vatRate, shippingFee]);
+
 
   const canSave = useMemo(() => {
     if (isSaving) return false;
@@ -150,15 +191,46 @@ export function useCreatePurchaseOrderForm() {
       return;
     }
 
+    const validLines = computed.resolved
+      .filter((line) => line.hasProductCode && line.qty > 0)
+      .map((line) => ({
+        productCode: line.productCode,
+        productName: line.productName,
+        quantity: line.qty,
+        unitCost: line.unitCost,
+      }));
+
+    if (validLines.length === 0) {
+      setBanner({ type: "error", text: "At least one valid purchase-order line is required." });
+      return;
+    }
+
     setIsSaving(true);
-    await new Promise((resolve) => setTimeout(resolve, 900));
-    setIsSaving(false);
-    setStatus("pending");
-    setBanner({ type: "success", text: "Purchase order created (mock)." });
+
+    try {
+      await api.post("/purchase-orders", {
+        poNumber: poNumber.trim(),
+        status,
+        supplier: supplier.trim(),
+        createdDate,
+        expectedDate: expectedDate || undefined,
+        paymentTerms: paymentTerms.trim() || undefined,
+        note: note.trim() || undefined,
+        shippingFee: clampNumber(shippingFee, 0, 1_000_000_000),
+        vatRate: clampNumber(vatRate, 0, 100),
+        lines: validLines,
+      });
+
+      setStatus("pending");
+      setBanner({ type: "success", text: "Purchase order saved successfully." });
+    } catch (error) {
+      setBanner({ type: "error", text: getAxiosErrorMessage(error) });
+    } finally {
+      setIsSaving(false);
+    }
   }
 
   return {
-    products,
     supplierOptions,
     banner,
     isSaving,
@@ -189,7 +261,7 @@ export function useCreatePurchaseOrderForm() {
     addLine,
     removeLine,
     updateLine,
-    typeLineProductCodeSuffix,
+    typeProductCodeSuffix,
     clampNumber,
   };
 }

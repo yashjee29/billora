@@ -1,7 +1,8 @@
 import { useMemo, useState } from "react";
 import type { BannerState, InvoiceStatus, InvoiceTotals, LineItem } from "../types/createInvoice.types";
-import { products as mockProducts } from "../../data/mockProductData";
 import { useProductCodeLookup } from "../../products/hooks/useProductCodeLookup";
+import api from "@/api/axios";
+import { AxiosError } from "axios";
 
 function createId() {
   return `${Date.now()}-${Math.random().toString(16).slice(2)}`;
@@ -35,10 +36,33 @@ export function formatMoneyAED(value: number) {
   return `AED ${safe.toLocaleString("en-AE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
+function getAxiosErrorMessage(error: unknown) {
+  if (error instanceof AxiosError) {
+    const data = error.response?.data;
+
+    if (data && typeof data === "object") {
+      const maybeMessage =
+        (data as { message?: unknown; error?: unknown }).message ??
+        (data as { message?: unknown; error?: unknown }).error;
+
+      if (typeof maybeMessage === "string" && maybeMessage.trim()) {
+        return maybeMessage;
+      }
+    }
+
+    if (error.response?.status) {
+      return `Invoice save failed with status ${error.response.status}.`;
+    }
+  }
+
+  return "Unable to save invoice. Please try again.";
+}
+
 export function useCreateInvoiceForm() {
   const { formatProductCode, findProductByCode } = useProductCodeLookup();
 
   const [banner, setBanner] = useState<BannerState>(null);
+  const [isSaving, setIsSaving] = useState(false);
 
   const [invoiceNo, setInvoiceNo] = useState(generateInvoiceNo());
   const [status, setStatus] = useState<InvoiceStatus>("draft");
@@ -67,15 +91,6 @@ export function useCreateInvoiceForm() {
   const [items, setItems] = useState<LineItem[]>([
     defaultLineItem(),
   ]);
-
-  const productCodeOptions = useMemo(
-    () =>
-      mockProducts.map((product) => ({
-        label: product.code,
-        value: product.code,
-      })),
-    []
-  );
 
   const totals: InvoiceTotals = useMemo(() => {
     const computedLines = items.map((line) => {
@@ -115,10 +130,15 @@ export function useCreateInvoiceForm() {
   }, [items, invoiceDiscountRate, shippingFee]);
 
   const canSubmit = useMemo(() => {
+    if (isSaving) return false;
+
     const hasCustomer = customerName.trim().length > 1;
-    const hasAtLeastOneLine = items.some((l) => l.description.trim().length > 0 && l.quantity > 0);
+    const hasAtLeastOneLine = items.some(
+      (l) => l.description.trim().length > 0 && l.quantity > 0 && l.unitPrice >= 0
+    );
+
     return hasCustomer && hasAtLeastOneLine;
-  }, [customerName, items]);
+  }, [customerName, items, isSaving]);
 
   function updateLine(id: string, patch: Partial<LineItem>) {
     setItems((prev) => prev.map((l) => (l.id === id ? { ...l, ...patch } : l)));
@@ -131,24 +151,29 @@ export function useCreateInvoiceForm() {
     ]);
   }
 
-  function typeProductCodeSuffix(id: string, rawSuffix: string) {
-    const fullCode = formatProductCode(rawSuffix);
-    const product = findProductByCode(fullCode);
+async function typeProductCodeSuffix(id: string, rawSuffix: string) {
+  const fullCode = formatProductCode(rawSuffix);
 
-    if (!fullCode || !product) {
-      updateLine(id, {
-        sku: fullCode,
-        description: "",
-      });
-      return;
-    }
+  updateLine(id, {
+    sku: fullCode,
+  });
 
-    updateLine(id, {
-      sku: product.code,
-      description: product.name,
-      unitPrice: product.salePrice,
-    });
+  if (!fullCode) {
+    return;
   }
+
+  const product = await findProductByCode(fullCode);
+
+  if (!product) {
+    return;
+  }
+
+  updateLine(id, {
+    sku: product.productCode,
+    description: product.name,
+  });
+}
+
 
   function removeLine(id: string) {
     setItems((prev) => {
@@ -161,16 +186,65 @@ export function useCreateInvoiceForm() {
     setInvoiceNo(generateInvoiceNo());
   }
 
-  function submit() {
+  async function submit() {
     setBanner(null);
 
     if (!canSubmit) {
-      setBanner({ type: "error", text: "Add a customer name and at least one line item to create an invoice." });
+      setBanner({
+        type: "error",
+        text: "Add a customer name and at least one valid line item to create an invoice.",
+      });
       return;
     }
 
-    setStatus("pending");
-    setBanner({ type: "success", text: "Invoice created (UI-only demo)." });
+    const validLines = items
+      .map((line) => ({
+        sku: line.sku?.trim() || undefined,
+        description: line.description.trim(),
+        quantity: clampNumber(line.quantity, 0, 1_000_000),
+        unitPrice: clampNumber(line.unitPrice, 0, 1_000_000_000),
+        discountRate: clampNumber(line.discountRate, 0, 100),
+        taxRate: clampNumber(line.taxRate, 0, 100),
+      }))
+      .filter((line) => line.description && line.quantity > 0);
+
+    if (validLines.length === 0) {
+      setBanner({
+        type: "error",
+        text: "At least one valid invoice line is required.",
+      });
+      return;
+    }
+
+    setIsSaving(true);
+
+    try {
+      await api.post("/invoices", {
+        invoiceNo,
+        status,
+        currency,
+        issueDate,
+        dueDate,
+        paymentTerms,
+        customerName: customerName.trim(),
+        customerEmail: customerEmail.trim() || undefined,
+        customerPhone: customerPhone.trim() || undefined,
+        customerTRN: customerTRN.trim() || undefined,
+        billingAddress: billingAddress.trim() || undefined,
+        notes: notes.trim() || undefined,
+        internalNotes: internalNotes.trim() || undefined,
+        shippingFee,
+        invoiceDiscountRate,
+        lines: validLines,
+      });
+
+      setStatus("pending");
+      setBanner({ type: "success", text: "Invoice saved successfully." });
+    } catch (error) {
+      setBanner({ type: "error", text: getAxiosErrorMessage(error) });
+    } finally {
+      setIsSaving(false);
+    }
   }
 
   return {
@@ -216,7 +290,6 @@ export function useCreateInvoiceForm() {
     setInvoiceDiscountRate,
 
     items,
-    productCodeOptions,
     updateLine,
     addLine,
     removeLine,
@@ -225,6 +298,7 @@ export function useCreateInvoiceForm() {
     totals,
     canSubmit,
     submit,
+    isSaving,
   };
 }
 
